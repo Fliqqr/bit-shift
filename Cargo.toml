@@ -1,0 +1,14 @@
+[package]
+name = "shift-test"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# checksum_macro = { path = "./checksum_macro" }
+
+
+# [profile.release]
+# panic = 'abort'
+
+# [profile.dev]
+# panic = 'abort'

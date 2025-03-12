@@ -1,0 +1,10 @@
+[build]
+target = "riscv32imac-unknown-none-elf"
+
+[unstable]
+build-std = ["core", "std", "alloc"]
+
+[target.riscv32imac-unknown-none-elf]
+rustflags = ["-C", "target-feature=-crt-static"]
+linker = "riscv64-elf-gcc"
+ar = "riscv64-elf-ar"
