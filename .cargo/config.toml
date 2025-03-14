@@ -1,13 +1,39 @@
 [build]
 target = "riscv32imac-unknown-none-elf"
-rustflags = ["-C", "link-arg=-mabi=ilp32"]
+rustflags = [
+    # "-C",
+    # "link-arg=-mabi=ilp32",
+    # "-C",
+    # "link-arg=-march=rv64imac_zicsr",
+]
 
 [unstable]
-build-std = ["core", "alloc"]
+# build-std = ["core"]
 
 [target.riscv32imac-unknown-none-elf]
-rustflags = ["-C", "target-feature=-crt-static"]
-linker = "riscv64-elf-ld"
-ar = "riscv64-elf-ar"
-
-
+rustflags = [
+    # "-C",
+    # "target-feature=-crt-static",
+    # "-C",
+    # "link-arg=-mabi=ilp32",
+    # "-C",
+    # "link-arg=-march=rv32imac_zicsr",
+    # "-C",
+    # "link-arg=-nostartfiles",
+    "-C",
+    "link-arg=-L/usr/riscv64-elf/lib/rv32imac/ilp32",
+    # "-C",
+    # "link-arg=-T./link_files/interrupts.x",
+    # "-C",
+    # "link-arg=-T./link_files/exceptions.x",
+    # "-C",
+    # "link-arg=-T./link_files/link.x.in",
+    "-C",
+    "link-arg=-T./link_files/memory.x", # memory.x must appear BEFORE link.x
+    "-C",
+    "link-arg=-Tlink.x",
+    # "-C",
+    # "link-arg=-L/home/fliqqr/Documents/FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions",
+]
+# linker = "riscv64-unknown-elf-gcc"
+# ar = "riscv64-unknown-elf-ar"
