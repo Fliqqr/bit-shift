@@ -19,9 +19,9 @@ fn main() {
 
     b.get_cc()
         .file("../FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
-        .file("./link_files/crt0.S")
-        .file("./link_files/vectors.S")
-        // .file("syscalls.c");
+        // .file("./link_files/crt0.S")
+        // .file("./link_files/vectors.S")
+        .file("write.c")
         .file("hooks.c");
 
     b.get_cc().include("../FreeRTOS-Kernel/include").include(

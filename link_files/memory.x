@@ -1,7 +1,7 @@
 /* Fully featured memory.x file */
 MEMORY
 {
-  RAM : ORIGIN = 0x10000000, LENGTH = 128K
+  RAM : ORIGIN = 0x10000000, LENGTH = 256K
 }
 
 REGION_ALIAS("REGION_TEXT", RAM);
