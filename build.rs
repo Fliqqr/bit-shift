@@ -11,7 +11,7 @@ fn main() {
     // Path to FreeRTOS kernel or set ENV "FREERTOS_SRC" instead
     b.freertos("../FreeRTOS-Kernel");
 
-    b.freertos_config("src"); // Location of `FreeRTOSConfig.h`
+    b.freertos_config("."); // Location of `FreeRTOSConfig.h`
 
     b.freertos_port("GCC/RISC-V".to_string()); // Port dir relativ to 'FreeRTOS-Kernel/portable' 
     // b.heap("heap_4.c".into()); // Set the heap_?.c allocator to use from
@@ -22,7 +22,7 @@ fn main() {
         .file("../FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
         // .file("./link_files/crt0.S")
         .file("./link_files/vectors.S")
-        .file("write.c");
+        .file("./src/write.c");
     // .file("hooks.c");
 
     b.get_cc().

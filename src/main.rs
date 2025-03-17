@@ -4,23 +4,19 @@
 // #![feature(alloc_error_handler)]
 #![feature(box_as_ptr)]
 
+extern crate alloc;
+use alloc::*;
 use core::{ffi::c_char, panic::PanicInfo};
+
 use freertos_rust::*;
 use riscv_rt::entry;
 
-extern crate alloc;
-use alloc::*;
-
-mod debug;
-use crate::debug::{print_heap_info, print_stack_info};
-
-mod exceptions;
-mod hooks;
-mod interrupts;
-mod narc;
+mod events;
 mod setup_interrupts;
+mod utils;
 
-use narc::Narc;
+use utils::debug::{print_heap_info, print_stack_info};
+use utils::narc::Narc;
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
@@ -94,7 +90,7 @@ fn main() -> ! {
         FreeRtosTimeUnitsShimmed::get_max_wait()
     ));
 
-    let queue = Narc::new(match Queue::<i32>::new(3) {
+    let queue = Narc::new(match Queue::<i32>::new(1) {
         Ok(queue) => queue,
         Err(error) => {
             println(&format!("Failed to initialize a queue: {:?}", error));

@@ -14,7 +14,7 @@
 #  limitations under the License.
 #
 
-HARDISC_DIR         := $(shell bash -c 'pwd')
+HARDISC_DIR         := /home/fliqqr/Documents/the-hardisc
 HARDISC_SIM         := $(HARDISC_DIR)/sim
 RANDOM              := $(shell bash -c 'echo $$RANDOM')
 SV_SEED             := ${RANDOM}
@@ -26,7 +26,7 @@ HOW                 := gui
 SIM_TIMEOUT         := 900000000
 TIME_STAMP          :=`date +%H%M%S`
 TEST_DIR            := ${HARDISC_DIR}/example/hello_world
-BINARY              := "${HARDISC_DIR}/example/hello_world/test.bin"
+BINARY              := ./target/shift-test.bin
 LD_SCRIPT           := ${HARDISC_DIR}/example/custom/link.ld
 SYSCALLS            := ${HARDISC_DIR}/example/custom/syscalls.c
 STARTUP             := ${HARDISC_DIR}/example/custom/crt0.S
@@ -34,9 +34,17 @@ VECTORS             := ${HARDISC_DIR}/example/custom/vectors.S
 CFLAGS              := -static -O3 -mcmodel=medany -march=rv32imc -mabi=ilp32 -nostdlib
 RISCV               := /opt/riscv
 
+all: build binary dump
 
-hardiscSim:
-	/home/fliqqr/intelFPGA/20.1/modelsim_ase/linuxaloem/vsim -${HOW} +BIN=${BINARY} +LOGGING=${LOGGING} +SEE_PROB=${SEE_PROB} +SEE_GROUP=${SEE_GROUP} +LAT=${LAT}
+build:
+	cargo build
 
 binary:
-	riscv64-elf-objcopy -O binary ./target/riscv32imac-unknown-none-elf/debug/shift-test ./shift-test.bin
+	riscv64-elf-objcopy -O binary ./target/riscv32imac-unknown-none-elf/debug/shift-test ./target/shift-test.bin
+
+dump:
+	riscv64-elf-objdump -SCd ./target/riscv32imac-unknown-none-elf/debug/shift-test > ./target/shift-test.asm
+
+sim:
+	/home/fliqqr/intelFPGA/20.1/modelsim_ase/linuxaloem/vsim -${HOW} ${HARDISC_SIM}/work.tb_mh_wrapper +TIMEOUT=${SIM_TIMEOUT} +BIN=${BINARY} +LOGGING=${LOGGING} +SEE_PROB=${SEE_PROB} +SEE_GROUP=${SEE_GROUP} +LAT=${LAT} -sv_seed ${SV_SEED} +LFILE=./logs/sim_${TIME_STAMP}.log -do "do ${HARDISC_DIR}/scripts/basic_waves_mh.do; run 100ms"
+
