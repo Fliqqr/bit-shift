@@ -44,12 +44,12 @@
 #define configMTIMECMP_BASE_ADDRESS (0x80001008UL)
 
 #define configUSE_PREEMPTION 1
-#define configUSE_IDLE_HOOK 1
+#define configUSE_IDLE_HOOK 0
 #define configUSE_TICK_HOOK 1
 #define configCPU_CLOCK_HZ (100000)
 #define configTICK_RATE_HZ ((TickType_t)10)
 #define configMAX_PRIORITIES (7)
-#define configMINIMAL_STACK_SIZE ((unsigned short)512)
+#define configMINIMAL_STACK_SIZE ((unsigned short)4096)
 #define configTOTAL_HEAP_SIZE ((size_t)64500)
 #define configMAX_TASK_NAME_LEN (16)
 #define configUSE_TRACE_FACILITY 1
@@ -60,13 +60,13 @@
 #define configCHECK_FOR_STACK_OVERFLOW 2
 #define configUSE_RECURSIVE_MUTEXES 1
 #define configUSE_MALLOC_FAILED_HOOK 1
-#define configUSE_APPLICATION_TASK_TAG 1
+#define configUSE_APPLICATION_TASK_TAG 0
 #define configUSE_COUNTING_SEMAPHORES 1
 #define configGENERATE_RUN_TIME_STATS 0
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 1
 
 /* Co-routine definitions. */
-#define configUSE_CO_ROUTINES 1
+#define configUSE_CO_ROUTINES 0
 #define configMAX_CO_ROUTINE_PRIORITIES (2)
 
 /* Software timer definitions. */
@@ -76,7 +76,7 @@
 #define configTIMER_TASK_STACK_DEPTH (110)
 
 /* RISC-V definitions. */
-#define configISR_STACK_SIZE_WORDS 2048
+#define configISR_STACK_SIZE_WORDS 4096
 
 /* Task priorities.  Allow these to be overridden. */
 #ifndef uartPRIMARY_PRIORITY

@@ -14,24 +14,28 @@ fn main() {
     b.freertos_config("src"); // Location of `FreeRTOSConfig.h`
 
     b.freertos_port("GCC/RISC-V".to_string()); // Port dir relativ to 'FreeRTOS-Kernel/portable' 
-    // b.heap("heap_4.c".to_string());             // Set the heap_?.c allocator to use from
+    // b.heap("heap_4.c".into()); // Set the heap_?.c allocator to use from
     // 'FreeRTOS-Kernel/portable/MemMang' (Default: heap_4.c)
+    b.heap::<String>("heap_4.c".to_string());
 
     b.get_cc()
         .file("../FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
         // .file("./link_files/crt0.S")
-        // .file("./link_files/vectors.S")
-        .file("write.c")
-        .file("hooks.c");
+        .file("./link_files/vectors.S")
+        .file("write.c");
+    // .file("hooks.c");
 
-    b.get_cc().include("../FreeRTOS-Kernel/include").include(
+    b.get_cc().
+        include("../FreeRTOS-Kernel/include")
+        .include(
         "../FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions",
-    );
+        )
+        .include("../FreeRTOS-Kernel/portable/GCC/RISC-V");
 
     b.get_cc().flag("-march=rv32imac_zicsr");
     b.get_cc().flag("-mabi=ilp32");
     b.get_cc().flag("-w");
-    b.get_cc().pic(false);
+    // b.get_cc().pic(false);
     // b.get_cc().flag("--verbose");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());

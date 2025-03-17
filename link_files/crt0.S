@@ -27,7 +27,7 @@ _start:
 	la sp, _sp
 
 /* set vector table address and vectored mode */
-	la a0, __vector_start
+	la a0, _vector_table
     ori a0, a0, 0x1
 	csrw mtvec, a0
 

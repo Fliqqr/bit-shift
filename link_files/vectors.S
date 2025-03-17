@@ -14,35 +14,38 @@
    limitations under the License.
 */
 
-.section .vectors, "ax"
+#include "portContext.h"
+
+.global vector_table
+
+.extern freertos_risc_v_trap_handler
+.extern freertos_risc_v_mtimer_interrupt_handler
+.section .text, "ax"
 .option norvc
 .align 4
 vector_table:
-	j _exc_handler      //User software interrupt / Exception entry handler
-	j _no_irq_handler   //Supervisor software interrupt
-	j _no_irq_handler   //Reserved for future use
-	j _no_irq_handler   //Machine software interrupt
-	j _no_irq_handler   //User timer interrupt
-	j _no_irq_handler   //Supervisor timer interrupt
-	j _no_irq_handler   //Reserved for future use
-	j _no_irq_handler   //Machine timer interrupt
-	j _no_irq_handler   //User external interrupt
-	j _no_irq_handler   //Supervisor external interrupt
-	j _no_irq_handler   //Reserved for future use
-	j _no_irq_handler   //Machine external interrupt
-	j _no_irq_handler   //Reserved for future standard use
-	j _no_irq_handler   //Reserved for future standard use
-	j _no_irq_handler   //Reserved for future standard use
-	j _no_irq_handler   //Reserved for future standard use
-	j _no_irq_handler   //Uncorrectable error in the register file - early indication
+	j freertos_risc_v_trap_handler //User software interrupt / Exception entry handler
+	j _start_trap   //Supervisor software interrupt
+	j _start_trap   //Reserved for future use
+	j _start_trap   //Machine software interrupt
+	j _start_trap   //User timer interrupt
+	j _start_trap   //Supervisor timer interrupt
+	j _start_trap   //Reserved for future use
+	j freertos_risc_v_mtimer_interrupt_handler   //Machine timer interrupt
+	j _start_trap   //User external interrupt
+	j _start_trap   //Supervisor external interrupt
+	j _start_trap   //Reserved for future use
+	j _start_trap   //Machine external interrupt
+	j _start_trap   //Reserved for future standard use
+	j _start_trap   //Reserved for future standard use
+	j _start_trap   //Reserved for future standard use
+	j _start_trap   //Reserved for future standard use
+	j _start_trap   //Uncorrectable error in the register file - early indication
     j _fcer_irq_handler //Fetch correctable error
     j _lcer_irq_handler //Load correctable error
-    j _no_irq_handler   //NMI - Fetch uncorrectable error
-    j _no_irq_handler   //NMI - Load uncorrectable error
-    j _no_irq_handler   //NMI - Register-file uncorrectable error during execution
-
-_no_irq_handler:
-    tail abort
+    j _start_trap   //NMI - Fetch uncorrectable error
+    j _start_trap   //NMI - Load uncorrectable error
+    j _start_trap   //NMI - Register-file uncorrectable error during execution
 
 _exc_handler:
     tail abort

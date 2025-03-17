@@ -1,5 +1,6 @@
 {
-    "files.associations": {
-        "charconv": "c"
-    }
+  "files.associations": {
+    "charconv": "c",
+    "numbers": "cpp"
+  }
 }

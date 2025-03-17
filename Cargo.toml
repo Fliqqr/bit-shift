@@ -5,9 +5,9 @@ edition = "2024"
 
 [dependencies]
 checksum = { path = "./checksum" }
-freertos-rust = "*"
-riscv = "0.13.0"
-riscv-rt = "0.14.0"
+freertos-rust = { "git" = "https://github.com/lobaro/FreeRTOS-rust.git" }
+riscv = { version = "0.13.0", features = [] }
+riscv-rt = { version = "0.14.0", features = [] }
 panic-halt = "0.2.0"
 
 [build-dependencies]
