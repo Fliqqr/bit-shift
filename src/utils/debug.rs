@@ -1,7 +1,7 @@
-use crate::println;
-
 extern crate alloc;
 use alloc::*;
+
+use crate::utils::print::println;
 
 pub fn print_heap_info() {
     unsafe extern "C" {

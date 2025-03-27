@@ -10,7 +10,9 @@ use riscv::{
 };
 use riscv_rt::TrapFrame;
 
-use crate::println;
+use crate::safe::return_to_checkpoint;
+use crate::{panic, println};
+// use crate::safe::return_to_checkpoint;
 
 fn printtrap_frame(trap_frame: &TrapFrame) {
     let mcause = mcause::read();
@@ -18,7 +20,7 @@ fn printtrap_frame(trap_frame: &TrapFrame) {
     let mepc = mepc::read();
 
     println(&format!(
-        "Exception - mcasue: {} mstatus: {:?} mepc: {}",
+        "Exception - mcasue: {} mstatus: {:?} mepc: {:x}",
         mcause.code(),
         mstatus,
         mepc
@@ -26,24 +28,24 @@ fn printtrap_frame(trap_frame: &TrapFrame) {
 
     println("--TRAP FRAME--");
 
-    println(&format!("ra: {}", trap_frame.ra));
+    println(&format!("ra: {:x}", trap_frame.ra));
 
-    println(&format!("t0: {}", trap_frame.t0));
-    println(&format!("t1: {}", trap_frame.t1));
-    println(&format!("t2: {}", trap_frame.t2));
-    println(&format!("t3: {}", trap_frame.t3));
-    println(&format!("t4: {}", trap_frame.t4));
-    println(&format!("t5: {}", trap_frame.t5));
-    println(&format!("t6: {}", trap_frame.t6));
+    println(&format!("t0: {:x}", trap_frame.t0));
+    println(&format!("t1: {:x}", trap_frame.t1));
+    println(&format!("t2: {:x}", trap_frame.t2));
+    println(&format!("t3: {:x}", trap_frame.t3));
+    println(&format!("t4: {:x}", trap_frame.t4));
+    println(&format!("t5: {:x}", trap_frame.t5));
+    println(&format!("t6: {:x}", trap_frame.t6));
 
-    println(&format!("a0: {}", trap_frame.a0));
-    println(&format!("a1: {}", trap_frame.a1));
-    println(&format!("a2: {}", trap_frame.a2));
-    println(&format!("a3: {}", trap_frame.a3));
-    println(&format!("a4: {}", trap_frame.a4));
-    println(&format!("a5: {}", trap_frame.a5));
-    println(&format!("a6: {}", trap_frame.a6));
-    println(&format!("a7: {}", trap_frame.a7));
+    println(&format!("a0: {:x}", trap_frame.a0));
+    println(&format!("a1: {:x}", trap_frame.a1));
+    println(&format!("a2: {:x}", trap_frame.a2));
+    println(&format!("a3: {:x}", trap_frame.a3));
+    println(&format!("a4: {:x}", trap_frame.a4));
+    println(&format!("a5: {:x}", trap_frame.a5));
+    println(&format!("a6: {:x}", trap_frame.a6));
+    println(&format!("a7: {:x}", trap_frame.a7));
 
     println("--END OF TRAP FRAME--");
 }
@@ -58,18 +60,17 @@ fn instruction_misaligned(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
 
 #[riscv_rt::exception(Exception::InstructionFault)]
 fn instruction_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("InstructionFault");
-    printtrap_frame(trap_frame);
-
-    panic!("InstructionFault");
+    // println("InstructionFault");
+    // println("Restoring checkpoint...");
+    unsafe { return_to_checkpoint("InstructionFault") }
 }
 
 #[riscv_rt::exception(Exception::IllegalInstruction)]
 fn illegal_instruction(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("IllegalInstruction");
-    printtrap_frame(trap_frame);
+    // println("IllegalInstruction");
+    // println("Restoring checkpoint...");
 
-    panic!("IllegalInstruction");
+    unsafe { return_to_checkpoint("IllegalInstruction") }
 }
 
 #[riscv_rt::exception(Exception::Breakpoint)]
@@ -130,7 +131,7 @@ fn supervisor_env_call(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
 
 #[riscv_rt::exception(MachineEnvCall)]
 fn machine_env_call(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    // println("MachineEnvCall");
+    println("MachineEnvCall");
 
     // This is necessary to let FreeRTOS handle U-mode ECALLs correctly
     unsafe { asm!("j freertos_risc_v_trap_handler") }

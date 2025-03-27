@@ -12,3 +12,10 @@ pub unsafe extern "Rust" fn _setup_interrupts() {
         asm!("la a0, vector_table", "ori a0, a0, 0x1", "csrw mtvec, a0");
     }
 }
+
+#[unsafe(export_name = "freertos_risc_v_application_exception_handler")]
+pub unsafe extern "Rust" fn exception_handler() {
+    unsafe {
+        asm!("j _start_trap");
+    }
+}

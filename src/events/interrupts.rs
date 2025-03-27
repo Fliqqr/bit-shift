@@ -24,9 +24,9 @@ fn supervisor_timer() -> ! {
 
 #[riscv_rt::core_interrupt(MachineTimer)]
 fn machine_timer() -> ! {
-    // println("MachineTimer Interrupt");
+    println("MachineTimer Interrupt");
 
-    unsafe { asm!("j freertos_risc_v_mtimer_interrupt_handler") }
+    // unsafe { asm!("j freertos_risc_v_mtimer_interrupt_handler") }
 
     println("MTI we shouldn't be here!");
 

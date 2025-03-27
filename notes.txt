@@ -13,3 +13,10 @@ Important information on writing timer callback functions
 Timer callback functions execute in the context of the timer service task. It is therefore essential that timer callback functions never attempt to block. For example, a timer callback function must not call vTaskDelay(), vTaskDelayUntil(), or specify a non zero block time when accessing a queue or a semaphore.
 
 fault at 10003be0 stack overflow?
+
+rdtime? -> mcycle
+
+1000063c:	7179                	addi	sp,sp,-48
+                    core::arch::asm!(concat!("csrrs {0}, ", stringify!($csr_number), ", x0"), out(reg) r);
+1000063e:	c0102573          	rdtime	a0
+10000642:	d62a                	sw	a0,44(sp)

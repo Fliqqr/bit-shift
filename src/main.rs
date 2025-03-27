@@ -3,20 +3,26 @@
 // #![feature(lang_items)]
 // #![feature(alloc_error_handler)]
 #![feature(box_as_ptr)]
+#![allow(unused)]
 
 extern crate alloc;
 use alloc::*;
-use core::{ffi::c_char, panic::PanicInfo};
+use core::panic::PanicInfo;
+use riscv::register::time;
+use safe::safe_execute;
+use utils::{
+    print::println,
+    reg::corrupt_ra,
+    rng::{self, SimpleRNG},
+};
 
 use freertos_rust::*;
 use riscv_rt::entry;
 
 mod events;
+mod safe;
 mod setup_interrupts;
 mod utils;
-
-use utils::debug::{print_heap_info, print_stack_info};
-use utils::narc::Narc;
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
@@ -27,108 +33,48 @@ fn panic(info: &PanicInfo) -> ! {
 #[global_allocator]
 static GLOBAL: FreeRtosAllocator = FreeRtosAllocator;
 
-// #[link(name = "write", kind = "static")]
-unsafe extern "C" {
-    fn puts(string: *const c_char, len: usize) -> i32;
-}
+fn fib(n: u8, random: &mut SimpleRNG) -> u32 {
+    let mut a = 0;
+    let mut b = 1;
+    let mut tmp;
 
-fn println(string: &str) {
-    unsafe {
-        freertos_rs_enter_critical();
-        puts(string.as_ptr(), string.len());
-        puts("\n".as_ptr(), 1);
-        freertos_rs_exit_critical();
+    if random.next() % 3 == 0 {
+        corrupt_ra();
     }
-}
 
-fn send_task(queue: Narc<Queue<i32>>) {
-    for index in 0..10 {
-        println(&format!("Sending: {}", index));
-
-        match queue.send(index, Duration::infinite()) {
-            Ok(_) => println("Sent!"),
-            Err(e) => println(&format!("Failed to sent: {:?}", e)),
-        }
+    for _ in 0..n {
+        tmp = a;
+        a = b;
+        b += tmp;
     }
-    println("Done sending!");
-}
-
-fn recv_task(queue: Narc<Queue<i32>>) {
-    loop {
-        println("Waiting to receive...");
-
-        let index = match queue.receive(Duration::infinite()) {
-            Ok(index) => index,
-            Err(e) => {
-                println(&format!("Failed to receive: {:?}", e));
-                panic!();
-            }
-        };
-
-        println(&format!("Received: {}", index));
-
-        if index == 9 {
-            println("Done receiving!");
-            break;
-        }
-    }
-}
-
-fn inside_task() {
-    for i in 0..100 {
-        println(&format!("A task: {}", i));
-    }
+    a
 }
 
 #[entry]
 fn main() -> ! {
-    print_stack_info();
-    print_heap_info();
+    safe_execute(|| {
+        Task::new().name("test").start(|_| {
+            let mut random = rng::SimpleRNG::new(7);
 
-    println(&format!(
-        "Max wait: {}",
-        FreeRtosTimeUnitsShimmed::get_max_wait()
-    ));
+            safe_execute(|| {
+                println("Fib sequence:");
 
-    let queue = Narc::new(match Queue::<i32>::new(1) {
-        Ok(queue) => queue,
-        Err(error) => {
-            println(&format!("Failed to initialize a queue: {:?}", error));
-            panic!()
-        }
-    });
+                for i in 0..10 {
+                    let f = safe_execute(|| Ok(fib(i, &mut random)))?;
 
-    Task::new()
-        .name("send")
-        .priority(TaskPriority(2))
-        .start({
-            let queue = queue.clone();
-            |_| {
-                send_task(queue);
-            }
-        })
-        .expect("Send task failed to start");
+                    println(&format!("fib. num. {}: {}", i, f));
+                }
 
-    Task::new()
-        .name("recv")
-        .priority(TaskPriority(1))
-        .start({
-            let queue = queue.clone();
-            |_| {
-                recv_task(queue);
-            }
-        })
-        .expect("Receive task failed to start");
+                Ok(())
+            })
+            .expect("Outer checkpoint reached");
+        });
 
-    Task::new()
-        .name("task1")
-        .priority(TaskPriority(1))
-        .stack_size(1024 * 2)
-        .start(|_| {
-            inside_task();
-        })
-        .expect("Failed to start");
+        println("Starting scheduler...");
 
-    println("Starting scheduler");
-    FreeRtosUtils::start_scheduler();
+        FreeRtosUtils::start_scheduler();
+        Ok(())
+    })
+    .expect("Final checkpoint reached");
+    panic!("End of program");
 }
