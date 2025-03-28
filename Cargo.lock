@@ -79,8 +79,6 @@ dependencies = [
 [[package]]
 name = "riscv"
 version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afa3cdbeccae4359f6839a00e8b77e5736caa200ba216caf38d24e4c16e2b586"
 dependencies = [
  "critical-section",
  "embedded-hal",
@@ -92,8 +90,6 @@ dependencies = [
 [[package]]
 name = "riscv-macros"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8c4aa1ea1af6dcc83a61be12e8189f9b293c3ba5a487778a4cd89fb060fdbbc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -103,14 +99,10 @@ dependencies = [
 [[package]]
 name = "riscv-pac"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8188909339ccc0c68cfb5a04648313f09621e8b87dc03095454f1a11f6c5d436"
 
 [[package]]
 name = "riscv-rt"
 version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca0c8b5d6edd58c3c9fa21f6be5efc8e8756cb9a320a04db9cedaeb135e736bf"
 dependencies = [
  "riscv",
  "riscv-pac",
@@ -121,8 +113,6 @@ dependencies = [
 [[package]]
 name = "riscv-rt-macros"
 version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc71814687c45ba4cd1e47a54e03a2dbc62ca3667098fbae9cc6b423956758fa"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -132,8 +122,6 @@ dependencies = [
 [[package]]
 name = "riscv-target-parser"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5827d7a17af766a12b432e33b43b66822a9e625eb7bb1b90199092b91dd27019"
 
 [[package]]
 name = "same-file"

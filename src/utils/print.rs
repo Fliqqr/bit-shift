@@ -1,4 +1,4 @@
-use core::ffi::c_char;
+use core::{ffi::c_char, fmt::Write, str};
 use freertos_rust::{freertos_rs_enter_critical, freertos_rs_exit_critical};
 
 unsafe extern "C" {
@@ -25,5 +25,54 @@ pub fn println_critical(string: &'static str) {
         puts(string.as_ptr(), string.len());
         puts("\n".as_ptr(), 1);
         freertos_rs_exit_critical();
+    }
+}
+
+#[derive(Debug)]
+pub enum WriteBufferError {
+    BufferOverflow,
+}
+
+// Simple stack allocated string
+pub struct StackString<const N: usize> {
+    buf: [u8; N],
+    cur: usize,
+}
+
+impl<const N: usize> StackString<N> {
+    pub fn new() -> Self {
+        Self {
+            buf: [u8::default(); N],
+            cur: 0,
+        }
+    }
+
+    pub fn write(&mut self, string: &str) {
+        for ch in string.as_bytes() {
+            if self.cur < N {
+                self.buf[self.cur] = *ch;
+            }
+            self.cur += 1;
+        }
+    }
+
+    pub fn as_str(&self) -> Result<&'static str, WriteBufferError> {
+        if self.cur >= N {
+            return Err(WriteBufferError::BufferOverflow);
+        }
+
+        let string = unsafe { str::from_raw_parts(self.buf.as_ptr(), self.cur) };
+
+        Ok(string)
+    }
+}
+
+impl<const N: usize> Write for StackString<N> {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        self.write(s);
+        if self.cur > N {
+            return Err(core::fmt::Error);
+        }
+        Ok(())
     }
 }

@@ -52,10 +52,12 @@ fn printtrap_frame(trap_frame: &TrapFrame) {
 
 #[riscv_rt::exception(Exception::InstructionMisaligned)]
 fn instruction_misaligned(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("InstructionMisaligned");
-    printtrap_frame(trap_frame);
+    // println("InstructionMisaligned");
+    // printtrap_frame(trap_frame);
 
-    panic!("InstructionMisaligned");
+    unsafe { return_to_checkpoint("InstructionMisaligned") }
+
+    // panic!("InstructionMisaligned");
 }
 
 #[riscv_rt::exception(Exception::InstructionFault)]
@@ -69,48 +71,57 @@ fn instruction_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
 fn illegal_instruction(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
     // println("IllegalInstruction");
     // println("Restoring checkpoint...");
-
     unsafe { return_to_checkpoint("IllegalInstruction") }
 }
 
 #[riscv_rt::exception(Exception::Breakpoint)]
 fn breakpoint(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("Breakpoint");
-    printtrap_frame(trap_frame);
+    // println("Breakpoint");
+    // printtrap_frame(trap_frame);
 
-    panic!("Breakpoint");
+    unsafe { return_to_checkpoint("Breakpoint") }
+
+    // panic!("Breakpoint");
 }
 
 #[riscv_rt::exception(Exception::LoadMisaligned)]
 fn load_misaligned(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("LoadMisaligned");
-    printtrap_frame(trap_frame);
+    // println("LoadMisaligned");
+    // printtrap_frame(trap_frame);
 
-    panic!("LoadMisaligned");
+    unsafe { return_to_checkpoint("LoadMisaligned") }
+
+    // panic!("LoadMisaligned");
 }
 
 #[riscv_rt::exception(Exception::LoadFault)]
 fn load_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("LoadFault");
-    printtrap_frame(trap_frame);
+    // println("LoadFault");
+    // printtrap_frame(trap_frame);
 
-    panic!("LoadFault");
+    unsafe { return_to_checkpoint("LoadFault") }
+
+    // panic!("LoadFault");
 }
 
 #[riscv_rt::exception(Exception::StoreMisaligned)]
 fn store_misaligned(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("StoreMisaligned");
-    printtrap_frame(trap_frame);
+    // println("StoreMisaligned");
+    // printtrap_frame(trap_frame);
 
-    panic!("StoreMisaligned");
+    unsafe { return_to_checkpoint("StoreMisaligned") }
+
+    // panic!("StoreMisaligned");
 }
 
 #[riscv_rt::exception(Exception::StoreFault)]
 fn store_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("StoreFault");
-    printtrap_frame(trap_frame);
+    // println("StoreFault");
+    // printtrap_frame(trap_frame);
 
-    panic!("StoreFault");
+    unsafe { return_to_checkpoint("StoreFault") }
+
+    // panic!("StoreFault");
 }
 
 #[riscv_rt::exception(Exception::UserEnvCall)]
@@ -144,24 +155,30 @@ fn machine_env_call(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
 
 #[riscv_rt::exception(Exception::InstructionPageFault)]
 fn instruction_page_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("InstructionPageFault");
-    printtrap_frame(trap_frame);
+    // println("InstructionPageFault");
+    // printtrap_frame(trap_frame);
 
-    panic!("InstructionPageFault");
+    unsafe { return_to_checkpoint("InstructionPageFault") }
+
+    // panic!("InstructionPageFault");
 }
 
 #[riscv_rt::exception(Exception::LoadPageFault)]
 fn load_page_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("LoadPageFault");
-    printtrap_frame(trap_frame);
+    // println("LoadPageFault");
+    // printtrap_frame(trap_frame);
 
-    panic!("LoadPageFault");
+    unsafe { return_to_checkpoint("LoadPageFault") }
+
+    // panic!("LoadPageFault");
 }
 
 #[riscv_rt::exception(Exception::StorePageFault)]
 fn store_page_fault(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
-    println("StorePageFault");
-    printtrap_frame(trap_frame);
+    // println("StorePageFault");
+    // printtrap_frame(trap_frame);
 
-    panic!("StorePageFault");
+    unsafe { return_to_checkpoint("StorePageFault") }
+
+    // panic!("StorePageFault");
 }
