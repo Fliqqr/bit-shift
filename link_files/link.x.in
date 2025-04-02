@@ -12,13 +12,13 @@
 
 - `PROVIDE` is used to provide default values that can be overridden by a user linker script
 
-- In this linker script, you may find symbols that look like `${...}` (e.g., `${ARCH_WIDTH}`).
+- In this linker script, you may find symbols that look like `${...}` (e.g., `32`).
   These are wildcards used by the `build.rs` script to adapt to different target particularities.
   Check `build.rs` for more details about these symbols.
 
 - On alignment: it's important for correctness that the VMA boundaries of both .bss and .data *and*
-  the LMA of .data are all `${ARCH_WIDTH}`-byte aligned. These alignments are assumed by the RAM
-  initialization routine. There's also a second benefit: `${ARCH_WIDTH}`-byte aligned boundaries
+  the LMA of .data are all `32`-byte aligned. These alignments are assumed by the RAM
+  initialization routine. There's also a second benefit: `32`-byte aligned boundaries
   means that you won't see "Address (..) is out of bounds" in the disassembly produced by `objdump`.
 */
 
@@ -42,7 +42,8 @@ EXTERN(DefaultHandler);
    to avoid compilation errors in direct mode, not to allow users to overwrite the symbol. */
 PROVIDE(_start_DefaultHandler_trap = _start_trap);
 
-${INCLUDE_LINKER_FILES}
+INCLUDE link_files/exceptions.x
+INCLUDE link_files/interrupts.x
 
 PROVIDE(_stext = ORIGIN(REGION_TEXT));
 PROVIDE(_stack_start = ORIGIN(REGION_STACK) + LENGTH(REGION_STACK));
@@ -85,16 +86,16 @@ SECTIONS
     *(.srodata .srodata.*);
     *(.rodata .rodata.*);
 
-    /* ${ARCH_WIDTH}-byte align the end (VMA) of this section.
+    /* 32-byte align the end (VMA) of this section.
        This is required by LLD to ensure the LMA of the following .data
        section will have the correct alignment. */
-    . = ALIGN(${ARCH_WIDTH});
+    . = ALIGN(32);
     __erodata = .;
   } > REGION_RODATA
 
-  .data : ALIGN(${ARCH_WIDTH})
+  .data : ALIGN(32)
   {
-    . = ALIGN(${ARCH_WIDTH});
+    . = ALIGN(32);
     __sdata = .;
 
     /* Must be called __global_pointer$ for linker relaxations to work. */
@@ -107,15 +108,15 @@ SECTIONS
   /* Allow sections from user `memory.x` injected using `INSERT AFTER .data` to
    * use the .data loading mechanism by pushing __edata. Note: do not change
    * output region or load region in those user sections! */
-  . = ALIGN(${ARCH_WIDTH});
+  . = ALIGN(32);
   __edata = .;
   
   /* LMA of .data */
   __sidata = LOADADDR(.data);
 
-  .bss (NOLOAD) : ALIGN(${ARCH_WIDTH})
+  .bss (NOLOAD) : ALIGN(32)
   {
-    . = ALIGN(${ARCH_WIDTH});
+    . = ALIGN(32);
     __sbss = .;
 
     *(.sbss .sbss.* .bss .bss.*);
@@ -124,7 +125,7 @@ SECTIONS
   /* Allow sections from user `memory.x` injected using `INSERT AFTER .bss` to
    * use the .bss zeroing mechanism by pushing __ebss. Note: do not change
    * output region or load region in those user sections! */
-  . = ALIGN(${ARCH_WIDTH});
+  . = ALIGN(32);
   __ebss = .;
 
   /* fictitious region that represents the memory available for the heap */
@@ -161,8 +162,8 @@ ERROR(riscv-rt): the start of the REGION_TEXT must be 4-byte aligned");
 ASSERT(ORIGIN(REGION_RODATA) % 4 == 0, "
 ERROR(riscv-rt): the start of the REGION_RODATA must be 4-byte aligned");
 
-ASSERT(ORIGIN(REGION_DATA) % ${ARCH_WIDTH} == 0, "
-ERROR(riscv-rt): the start of the REGION_DATA must be ${ARCH_WIDTH}-byte aligned");
+ASSERT(ORIGIN(REGION_DATA) % 32 == 0, "
+ERROR(riscv-rt): the start of the REGION_DATA must be 32-byte aligned");
 
 ASSERT(ORIGIN(REGION_HEAP) % 4 == 0, "
 ERROR(riscv-rt): the start of the REGION_HEAP must be 4-byte aligned");
@@ -173,14 +174,14 @@ ERROR(riscv-rt): the start of the REGION_STACK must be 4-byte aligned");
 ASSERT(_stext % 4 == 0, "
 ERROR(riscv-rt): `_stext` must be 4-byte aligned");
 
-ASSERT(__sdata % ${ARCH_WIDTH} == 0 && __edata % ${ARCH_WIDTH} == 0, "
-BUG(riscv-rt): .data is not ${ARCH_WIDTH}-byte aligned");
+ASSERT(__sdata % 32 == 0 && __edata % 32 == 0, "
+BUG(riscv-rt): .data is not 32-byte aligned");
 
-ASSERT(__sidata % ${ARCH_WIDTH} == 0, "
-BUG(riscv-rt): the LMA of .data is not ${ARCH_WIDTH}-byte aligned");
+ASSERT(__sidata % 32 == 0, "
+BUG(riscv-rt): the LMA of .data is not 32-byte aligned");
 
-ASSERT(__sbss % ${ARCH_WIDTH} == 0 && __ebss % ${ARCH_WIDTH} == 0, "
-BUG(riscv-rt): .bss is not ${ARCH_WIDTH}-byte aligned");
+ASSERT(__sbss % 32 == 0 && __ebss % 32 == 0, "
+BUG(riscv-rt): .bss is not 32-byte aligned");
 
 ASSERT(__sheap % 4 == 0, "
 BUG(riscv-rt): start of .heap is not 4-byte aligned");

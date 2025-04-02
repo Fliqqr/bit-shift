@@ -34,10 +34,13 @@ VECTORS             := ${HARDISC_DIR}/example/custom/vectors.S
 CFLAGS              := -static -O3 -mcmodel=medany -march=rv32imc -mabi=ilp32 -nostdlib
 RISCV               := /opt/riscv
 
-all: build binary dump
+all: build emit-ir binary dump
 
 build:
 	cargo build
+
+emit-ir:
+	cargo rustc -- --emit=llvm-ir
 
 binary:
 	riscv64-elf-objcopy -O binary ./target/riscv32imac-unknown-none-elf/debug/shift-test ./target/shift-test.bin

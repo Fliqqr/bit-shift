@@ -17,17 +17,6 @@ pub fn println(string: &str) {
     }
 }
 
-// Possibly a safe way to print from interrupt, needs to be tested
-// Probably not safe actually, FreeRTOS-rust does not implement taskENTER_CRITICAL_FROM_ISR()
-pub fn println_critical(string: &'static str) {
-    unsafe {
-        freertos_rs_enter_critical();
-        puts(string.as_ptr(), string.len());
-        puts("\n".as_ptr(), 1);
-        freertos_rs_exit_critical();
-    }
-}
-
 #[derive(Debug)]
 pub enum WriteBufferError {
     BufferOverflow,
@@ -56,14 +45,11 @@ impl<const N: usize> StackString<N> {
         }
     }
 
-    pub fn as_str(&self) -> Result<&'static str, WriteBufferError> {
+    pub fn as_str(&self) -> Result<&str, WriteBufferError> {
         if self.cur >= N {
             return Err(WriteBufferError::BufferOverflow);
         }
-
-        let string = unsafe { str::from_raw_parts(self.buf.as_ptr(), self.cur) };
-
-        Ok(string)
+        Ok(unsafe { str::from_raw_parts(self.buf.as_ptr(), self.cur) })
     }
 }
 

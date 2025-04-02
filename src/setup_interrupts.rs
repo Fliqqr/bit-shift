@@ -7,7 +7,7 @@ unsafe extern "C" {
 #[unsafe(export_name = "_setup_interrupts")]
 pub unsafe extern "Rust" fn _setup_interrupts() {
     unsafe {
-        let _ = &vector_table;
+        // let _ = &vector_table;
 
         asm!("la a0, vector_table", "ori a0, a0, 0x1", "csrw mtvec, a0");
     }
@@ -22,15 +22,16 @@ pub unsafe extern "Rust" fn exception_handler() {
 
 // This might not end up working as intended
 #[unsafe(export_name = "_pre_init_trap")]
-pub unsafe extern "Rust" fn pre_init_trap() {
+pub unsafe extern "Rust" fn pre_init_trap() -> ! {
     unsafe {
         asm!(
-            "la a0, vector_table",
-            "ori a0, a0, 0x1",
-            "csrw mtvec, a0",
+            // "la a0, vector_table",
+            // "ori a0, a0, 0x1",
+            // "csrw mtvec, a0",
             // Temporary solution
             "lui ra,0x10000",
             "jr 8(ra)",
         );
+        core::hint::unreachable_unchecked();
     }
 }

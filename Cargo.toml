@@ -1,16 +1,27 @@
+[workspace]
+members = ["rng", "macros"]
+
 [package]
 name = "shift-test"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-checksum = { path = "./checksum" }
+rng = { path = "./rng" }
+signature = { path = "./macros/signature" }
 freertos-rust = { "git" = "https://github.com/lobaro/FreeRTOS-rust.git" }
+
 # riscv = { version = "0.13.0", features = [] }
 riscv = { path = "../riscv/riscv", features = [] }
 # riscv-rt = { version = "0.14.0", features = [] }
 riscv-rt = { path = "../riscv/riscv-rt", features = ["bss-nonzero"] }
+
+macros = { path = "./macros" }
 panic-halt = "0.2.0"
+inventory = "*"
+
+[workspace.dependencies]
+inventory = "*"
 
 [build-dependencies]
 freertos-cargo-build = "*"

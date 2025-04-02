@@ -29,9 +29,9 @@ rustflags = [
     # "-C",
     # "link-arg=-T./link_files/link.x.in",
     "-C",
-    "link-arg=-T./link_files/memory.x", # memory.x must appear BEFORE link.x
+    "link-arg=-T./link_files/memory.x",  # memory.x must appear BEFORE link.x
     "-C",
-    "link-arg=-Tlink.x",
+    "link-arg=-T./link_files/link.x.in",
     # "-C",
     # "link-arg=-L/home/fliqqr/Documents/FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions",
 ]

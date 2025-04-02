@@ -12,6 +12,7 @@ static mut CHECKPOINT: Checkpoint = Checkpoint {
     sp: 0,
     ra: 0,
 };
+static mut CF_SIGNATURE: u32 = 0;
 const MAX_RETRIES: u32 = 1;
 
 #[derive(Debug)]
@@ -160,12 +161,10 @@ where
 {
     unsafe {
         ERROR = None;
-    }
-
-    unsafe {
         CHECKPOINT.save_registers();
     }
     // Result could be corrupted
+    // We could compute result here multiple times and use voter for comparison
     let result = inner(func);
 
     unsafe {
@@ -180,12 +179,11 @@ where
 }
 
 /// Execute a function safely, restarting if necessary
-pub fn safe_execute<F, T>(mut func: F) -> Result<T, Error>
+pub fn checkpoint<F, T>(mut func: F) -> Result<T, Error>
 where
     F: FnMut() -> Result<T, Error>,
 {
-    // Push checkpoint on the stack since
-    // further execution will rewrite it
+    // We need some sort of hash to be stored with the checkpoint
     let last_checkpoint = unsafe { CHECKPOINT };
     let mut retries = 0;
 
@@ -200,7 +198,7 @@ where
         match wrapper(&mut func) {
             Ok(res) => break res,
             Err(e) => {
-                println(&format!("Error: {:?}", e));
+                // println(&format!("Error: {:?}", e));
 
                 retries += 1;
                 continue;

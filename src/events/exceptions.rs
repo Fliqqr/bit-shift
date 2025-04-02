@@ -10,7 +10,7 @@ use riscv::{
 };
 use riscv_rt::TrapFrame;
 
-use crate::safe::return_to_checkpoint;
+use crate::checkpoint::return_to_checkpoint;
 use crate::{panic, println};
 // use crate::safe::return_to_checkpoint;
 
@@ -145,7 +145,7 @@ fn machine_env_call(trap_frame: &mut riscv_rt::TrapFrame) -> ! {
     println("MachineEnvCall");
 
     // This is necessary to let FreeRTOS handle U-mode ECALLs correctly
-    unsafe { asm!("j freertos_risc_v_trap_handler") }
+    // unsafe { asm!("j freertos_risc_v_trap_handler") }
 
     println("MEC we shouldn't be here!");
     printtrap_frame(trap_frame);
