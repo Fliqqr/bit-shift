@@ -2,11 +2,19 @@
 
 // Global generator for pseudo-random numbers
 static mut GLOBAL_RANDOM: SimpleRNG = SimpleRNG { state: 0 };
+static mut COUNT: u32 = 0;
 
 // This is only safe on single threaded systems
 #[allow(static_mut_refs)]
 pub fn random() -> u32 {
     unsafe { GLOBAL_RANDOM.next() }
+}
+
+pub fn increment() -> u32 {
+    unsafe {
+        COUNT += 1;
+        COUNT
+    }
 }
 
 pub struct SimpleRNG {

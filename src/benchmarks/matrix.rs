@@ -1,0 +1,71 @@
+use core::ops::{AddAssign, Mul, MulAssign};
+
+fn mult_sum_array<T, const N: usize>(a: [T; N], b: [T; N]) -> T
+where
+    T: Default + Copy + Mul<Output = T> + AddAssign,
+{
+    let mut out = T::default();
+    for i in 0..N {
+        out += a[i] * b[i];
+    }
+    out
+}
+
+// N rows, M cols matrix
+#[derive(Debug, PartialEq)]
+pub struct Matrix<T, const R: usize, const C: usize> {
+    matrix: [[T; C]; R],
+}
+
+impl<T, const R: usize, const C: usize> Matrix<T, R, C>
+where
+    T: Default + Copy + Mul<Output = T> + AddAssign,
+{
+    pub fn zero() -> Self {
+        Matrix {
+            matrix: [[T::default(); C]; R],
+        }
+    }
+
+    pub fn from(matrix: [[T; C]; R]) -> Self {
+        Self { matrix }
+    }
+
+    // Mirrors the matrix along f(x) = -x
+    pub fn flip(&self) -> Matrix<T, C, R> {
+        let mut flipped = Matrix::zero();
+
+        let col_len = self.matrix.len();
+        let row_len = self.matrix[0].len();
+
+        for r in 0..col_len {
+            for c in 0..row_len {
+                flipped.matrix[c][r] = self.matrix[r][c];
+            }
+        }
+
+        flipped
+    }
+
+    pub fn dot<const N: usize>(&self, other: &Matrix<T, C, N>) -> Matrix<T, R, N> {
+        let mut out = Matrix::zero();
+        let other = other.flip();
+
+        for r in 0..self.matrix.len() {
+            for c in 0..other.matrix.len() {
+                let sm = mult_sum_array(self.matrix[r], other.matrix[c]);
+                out.matrix[r][c] = sm;
+            }
+        }
+
+        out
+    }
+}
+
+#[test]
+fn dot_product() {
+    let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
+    let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
+
+    assert_eq!(m1.dot(&m2), Matrix::from([[58, 64], [139, 154]]));
+}

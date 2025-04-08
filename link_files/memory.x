@@ -12,6 +12,6 @@ REGION_ALIAS("REGION_HEAP", RAM);
 REGION_ALIAS("REGION_STACK", RAM);
 
 _stext = ORIGIN(REGION_TEXT) + 0x000000;        /* Skip first 4M of text region */
-_heap_size = 4K;                                /* Set heap size to 1KB */
+_heap_size = 8K;                                /* Set heap size to 1KB */
 _max_hart_id = 1;                               /* Two harts present */
-_hart_stack_size = 4K;                          /* Set stack size per hart to 1KB */
+_hart_stack_size = 8K;                          /* Set stack size per hart to 1KB */

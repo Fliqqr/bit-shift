@@ -5,34 +5,68 @@ use core::{arch::asm, panic::AssertUnwindSafe};
 use riscv::register::mepc;
 
 use crate::utils::print::println;
+use signature::cfcss_root;
 
-static mut ERROR: Option<&'static str> = None;
+pub static mut ERROR: Option<&'static str> = None;
 static mut CHECKPOINT: Checkpoint = Checkpoint {
     registers: [0; 32],
-    sp: 0,
-    ra: 0,
+    ret: 0,
 };
-static mut CF_SIGNATURE: u32 = 0;
-const MAX_RETRIES: u32 = 1;
+const MAX_RETRIES: u32 = 2;
 
 #[derive(Debug)]
 pub enum Error {
     Message(&'static str),
     MaxRetriesReached(u32),
+    CheckpointReturn,
 }
 
 #[derive(Clone, Copy)]
 pub struct Checkpoint {
     // Without sp and ra
     registers: [u32; 32],
-    sp: u32,
-    ra: u32,
+    ret: u32,
 }
 
-impl Checkpoint {
-    fn save_registers(&self) {
+/// Restart execution from the last checkpoint
+/// This function can be called from exception handler, therefore no CFCSS protection
+pub unsafe fn return_to_checkpoint(error: &'static str) -> ! {
+    println("Return to checkpoint...");
+    unsafe {
+        ERROR = Some(error);
+
+        // Crash before first checkpoint was set, restart program
+        if CHECKPOINT.ret == 0 {
+            // Jump back to program start and try again
+            asm!("lui ra,0x10000", "jr 8(ra)",);
+        }
+
+        // println(&format!("Return to - sp:{:x} ra: {:x}", SAVED_SP, SAVED_RA));
+        // asm!(
+        //     "lw sp, 0({0})",
+        //     // "lw ra, 0({1})",
+        //     in(reg) &(CHECKPOINT.sp),
+        //     // in(reg) &(CHECKPOINT.ra),
+        // );
+        // restore_registers();
+        // println(&format!("restored registers, jumping to: {:x}", SAVED_RA));
+        asm!("jr {addr}", addr = in(reg) CHECKPOINT.ret);
+        core::hint::unreachable_unchecked();
+    }
+}
+
+#[cfcss_root]
+pub mod cfc {
+    use core::arch::asm;
+
+    use super::{CHECKPOINT, ERROR, Error, MAX_RETRIES};
+    use signature::entry;
+
+    #[inline(always)]
+    fn save_registers() {
         unsafe {
             asm!(
+                "sw x1,  4({0})",
                 "sw x2,  8({0})",
                 "sw x3,  12({0})",
                 "sw x4,  16({0})",
@@ -63,14 +97,16 @@ impl Checkpoint {
                 "sw x29, 116({0})",
                 "sw x30, 120({0})",
                 "sw x31, 124({0})",
-                in(reg) &self.registers,
+                in(reg) &CHECKPOINT.registers,
             );
         }
     }
 
-    fn restore_registers(&self) {
+    #[inline(always)]
+    fn restore_registers() {
         unsafe {
             asm!(
+                "lw x1,  4({0})",
                 "lw x2,  8({0})",
                 "lw x3,  12({0})",
                 "lw x4,  16({0})",
@@ -101,114 +137,82 @@ impl Checkpoint {
                 "lw x29, 116({0})",
                 "lw x30, 120({0})",
                 "lw x31, 124({0})",
-                in(reg) &self.registers,
+                in(reg) &CHECKPOINT.registers,
             );
         }
     }
-}
 
-// Nested checkpoints will override each-other
-// we need to store the registers on the stack
-fn set_checkpoint() {
-    unsafe {
-        asm!(
-            "sw sp, ({0})",
-            "sw ra, ({1})",
-            in(reg) &(CHECKPOINT.sp),
-            in(reg) &(CHECKPOINT.ra),
-        );
-    }
-}
-
-/// Restart execution from the last checkpoint
-pub unsafe fn return_to_checkpoint(error: &'static str) -> ! {
-    unsafe {
-        ERROR = Some(error);
-
-        // Crash before first checkpoint was set, restart program
-        if CHECKPOINT.ra == 0 {
-            // todo!()
-            // Jump back to program start and try again
-            asm!("lui ra,0x10000", "jr 8(ra)",);
-        }
-
-        // println(&format!("Return to - sp:{:x} ra: {:x}", SAVED_SP, SAVED_RA));
-        asm!(
-            "lw sp, 0({0})",
-            "lw ra, 0({1})",
-            in(reg) &(CHECKPOINT.sp),
-            in(reg) &(CHECKPOINT.ra),
-        );
-        // println(&format!("restored registers, jumping to: {:x}", SAVED_RA));
-        asm!("jr {addr}", addr = in(reg) CHECKPOINT.ra);
-        core::hint::unreachable_unchecked();
-    }
-}
-
-fn inner<F, T>(mut func: F) -> T
-where
-    F: FnMut() -> T,
-{
-    // This ensures `inner` returns if an error
-    // occurs during the exectuion of func
-    set_checkpoint();
-    func()
-}
-
-fn wrapper<F, T>(mut func: F) -> Result<T, Error>
-where
-    F: FnMut() -> T,
-{
-    unsafe {
-        ERROR = None;
-        CHECKPOINT.save_registers();
-    }
-    // Result could be corrupted
-    // We could compute result here multiple times and use voter for comparison
-    let result = inner(func);
-
-    unsafe {
-        if let Some(msg) = ERROR {
-            CHECKPOINT.restore_registers();
-
-            return Err(Error::Message(msg));
+    fn set_checkpoint() {
+        unsafe {
+            asm!(
+                "sw ra, ({0})",
+                in(reg) &(CHECKPOINT.ret),
+            );
         }
     }
 
-    Ok(result)
-}
+    fn wrapper<F, T>(mut func: F) -> Result<T, Error>
+    where
+        F: FnMut() -> T,
+    {
+        unsafe {
+            ERROR = None;
+        }
 
-/// Execute a function safely, restarting if necessary
-pub fn checkpoint<F, T>(mut func: F) -> Result<T, Error>
-where
-    F: FnMut() -> Result<T, Error>,
-{
-    // We need some sort of hash to be stored with the checkpoint
-    let last_checkpoint = unsafe { CHECKPOINT };
-    let mut retries = 0;
+        save_registers();
+        /*
+        If exception occurs ERROR is set and we return to this point.
+        This function is only called and returned from once properly,
+        every subsequent checkpoint return doesn't cross CFCSS check
+        */
+        set_checkpoint();
 
-    let result = loop {
-        if retries == MAX_RETRIES + 1 {
-            unsafe {
-                CHECKPOINT = last_checkpoint;
+        if let Some(msg) = unsafe { ERROR } {
+            restore_registers();
+
+            Err(Error::Message(msg))
+        } else {
+            // Result could be corrupted
+            // We could compute result here multiple times and use voter for comparison
+            Ok(func())
+        }
+    }
+
+    /// Execute a function safely, restarting if necessary
+    #[entry]
+    pub fn checkpoint<F, T>(mut func: F) -> Result<T, Error>
+    where
+        F: FnMut() -> Result<T, Error>,
+    {
+        // We need some sort of hash to be stored with the checkpoint
+        let last_checkpoint = unsafe { CHECKPOINT };
+        let mut retries = 0;
+
+        let result = loop {
+            if retries == MAX_RETRIES + 1 {
+                unsafe {
+                    ERROR = None;
+                    CHECKPOINT = last_checkpoint;
+                }
+                return Err(Error::MaxRetriesReached(retries - 1));
             }
-            return Err(Error::MaxRetriesReached(retries - 1));
-        }
 
-        match wrapper(&mut func) {
-            Ok(res) => break res,
-            Err(e) => {
-                // println(&format!("Error: {:?}", e));
+            match wrapper(&mut func) {
+                Ok(res) => break res,
+                Err(e) => {
+                    // println(&format!("Error: {:?}", e));
 
-                retries += 1;
-                continue;
+                    retries += 1;
+                    continue;
+                }
             }
+        };
+
+        unsafe {
+            ERROR = None;
+            CHECKPOINT = last_checkpoint;
         }
-    };
 
-    unsafe {
-        CHECKPOINT = last_checkpoint;
+        result
     }
-
-    result
 }

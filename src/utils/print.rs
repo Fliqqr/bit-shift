@@ -28,6 +28,7 @@ pub struct StackString<const N: usize> {
     cur: usize,
 }
 
+// This can cause stack stack overflow?
 impl<const N: usize> StackString<N> {
     pub fn new() -> Self {
         Self {
@@ -42,6 +43,13 @@ impl<const N: usize> StackString<N> {
                 self.buf[self.cur] = *ch;
             }
             self.cur += 1;
+        }
+    }
+
+    pub fn flush(&mut self) {
+        while self.cur != 0 {
+            self.cur -= 1;
+            self.buf[self.cur] = u8::default();
         }
     }
 
