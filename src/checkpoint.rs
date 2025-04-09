@@ -18,10 +18,11 @@ const MAX_RETRIES: u32 = 2;
 pub enum Error {
     Message(&'static str),
     MaxRetriesReached(u32),
+    CheckpointFailed,
     CheckpointReturn,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Checkpoint {
     // Without sp and ra
     registers: [u32; 32],
@@ -162,7 +163,7 @@ pub mod cfc {
         save_registers();
         /*
         If exception occurs ERROR is set and we return to this point.
-        This function is only called and returned from once properly,
+        This function is only called and returned from once,
         every subsequent checkpoint return doesn't cross CFCSS check
         */
         set_checkpoint();
@@ -184,33 +185,47 @@ pub mod cfc {
     where
         F: FnMut() -> Result<T, Error>,
     {
-        // We need some sort of hash to be stored with the checkpoint
-        let last_checkpoint = unsafe { CHECKPOINT };
-        let mut retries = 0;
+        // Saving checkpoint on stack allows for nesting of checkpoints
+        let last_checkpoint1 = unsafe { CHECKPOINT };
+        let last_checkpoint2 = unsafe { CHECKPOINT };
+        let mut retries1 = 0;
+        let mut retries2 = 0;
 
         let result = loop {
-            if retries == MAX_RETRIES + 1 {
+            if retries1 != retries2 {
+                return Err(Error::CheckpointFailed);
+            }
+
+            if retries1 == MAX_RETRIES + 1 {
                 unsafe {
                     ERROR = None;
-                    CHECKPOINT = last_checkpoint;
+
+                    // TODO: Use some checksum instead of PartialEq
+                    if last_checkpoint1 != last_checkpoint2 {
+                        return Err(Error::CheckpointFailed);
+                    }
+
+                    CHECKPOINT = last_checkpoint1;
                 }
-                return Err(Error::MaxRetriesReached(retries - 1));
+                return Err(Error::MaxRetriesReached(retries1 - 1));
             }
 
-            match wrapper(&mut func) {
-                Ok(res) => break res,
-                Err(e) => {
-                    // println(&format!("Error: {:?}", e));
+            let Ok(res) = wrapper(&mut func) else {
+                retries1 += 1;
+                retries2 += 1;
+                continue;
+            };
 
-                    retries += 1;
-                    continue;
-                }
-            }
+            break res;
         };
 
         unsafe {
             ERROR = None;
-            CHECKPOINT = last_checkpoint;
+            // TODO: Use some checksum instead of PartialEq
+            if last_checkpoint1 != last_checkpoint2 {
+                return Err(Error::CheckpointFailed);
+            }
+            CHECKPOINT = last_checkpoint1;
         }
 
         result

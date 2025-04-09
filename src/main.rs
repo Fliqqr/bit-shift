@@ -58,6 +58,8 @@ fn main() -> ! {
         // });
 
         Task::new().name("Fib").start(|_| {
+            checkpoint::cfc::unlock();
+
             checkpoint(|| {
                 benchmarks::fib::cfc::test();
                 Ok(())
