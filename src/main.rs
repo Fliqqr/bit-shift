@@ -45,21 +45,35 @@ fn panic(info: &PanicInfo) -> ! {
 #[global_allocator]
 static GLOBAL: FreeRtosAllocator = FreeRtosAllocator;
 
+static mut COUNT: u64 = 0;
+static TIMEOUT: u64 = 3;
+
 #[entry]
 fn main() -> ! {
-    checkpoint(|| {
-        // Task::new().name("CFCSS Test").start(|_| {
-        //     checkpoint(|| {
-        //         benchmarks::cfcss::cfc::test0();
+    if checkpoint(|| {
+        Task::new().name("Watchdog").start(|_| {
+            loop {
+                unsafe {
+                    if COUNT >= TIMEOUT {
+                        panic!("Timeout!");
+                    }
 
-        //         Ok(())
-        //     })
-        //     .expect("CFCSS test failed to execute")
-        // });
+                    COUNT += 1;
+                }
+                freertos_rust::CurrentTask::delay(Duration::ms(1));
+            }
+        });
+        Ok(())
+    })
+    .is_ok()
+    {
+        println("Watchdog started.");
+    } else {
+        println("Watchdog failed to start.");
+    }
 
+    if checkpoint(|| {
         Task::new().name("Fib").start(|_| {
-            checkpoint::cfc::unlock();
-
             checkpoint(|| {
                 benchmarks::fib::cfc::test();
                 Ok(())
@@ -68,15 +82,42 @@ fn main() -> ! {
         });
 
         // Task::new().name("Matrix").start(|_| {
-        //     benchmarks::fib::cfc::test();
+        //     checkpoint(|| {
+        //         benchmarks::matrix::dot_product_test();
+        //         Ok(())
+        //     })
+        //     .expect("Matrix test failed to execute.");
+        // });
+
+        // Task::new().name("CRC").start(|_| {
+        //     checkpoint(|| {
+        //         benchmarks::crc::cfc::test_crcu16();
+        //         Ok(())
+        //     })
+        //     .expect("CRC test failed to execute.");
+        // });
+
+        // Task::new().name("Bubblesort").start(|_| {
+        //     checkpoint(|| {
+        //         benchmarks::bubblesort::cfc::test_sort();
+        //         Ok(())
+        //     })
+        //     .expect("Bubblesort test failed to execute.");
         // });
 
         Ok(())
     })
-    .expect("Tests failed to execute.");
+    .is_ok()
+    {
+        println("Tests started.");
+    } else {
+        println("Tests failed to start.");
+    }
 
+    // This checkpoint should never return
     checkpoint(|| {
         println("Starting scheduler...");
+        // corrupt_ra();
         FreeRtosUtils::start_scheduler();
         Ok(())
     })

@@ -102,8 +102,8 @@ fn process_function(
         #(#fn_attrs)*
         pub #fn_sig {
 
-            const start: &'static str = concat!("SIG MISMATCH (START):", #sig_name_str);
-            const end: &'static str = concat!("SIG MISMATCH (END):", #sig_name_str);
+            const START_ERROR_MSG: &'static str = concat!("SIG MISMATCH (START):", #sig_name_str);
+            const END_ERROR_MSG: &'static str = concat!("SIG MISMATCH (END):", #sig_name_str);
 
             // use alloc::format;
             // use crate::utils::print::println;
@@ -132,7 +132,7 @@ fn process_function(
                     // println(&format!("S: {}, A: {}", RUNTIME_SIGNATURE, RUNTIME_ADJUSTER));
                     // println(&format!("s: {}, d: {}", #sig_name, #dif_name));
 
-                    crate::checkpoint::return_to_checkpoint(start);
+                    crate::checkpoint::return_to_checkpoint(START_ERROR_MSG);
 
                     // panic!("SIG MISMATCH: {} (START)", #sig_name_str);
                 }
@@ -145,6 +145,7 @@ fn process_function(
             };
 
             // This is to prevent the function from returning early if fn_block contains "return"
+            // Use this could be avoided by prohibiting the use of "return"
             let output = (move || {
                 #fn_block
             })();
@@ -159,7 +160,7 @@ fn process_function(
                     // println(&format!("S: {}, A: {}", RUNTIME_SIGNATURE, RUNTIME_ADJUSTER));
                     // println(&format!("s: {}, d: {}", #sig_name, #dif_name));
 
-                    crate::checkpoint::return_to_checkpoint(end);
+                    crate::checkpoint::return_to_checkpoint(END_ERROR_MSG);
 
                     // panic!("SIG MISMATCH: {} (END)", #sig_name_str);
                 }

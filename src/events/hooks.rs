@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 
-extern crate alloc;
-use alloc::*;
+// extern crate alloc;
+// use alloc::*;
 use freertos_rust::{FreeRtosCharPtr, FreeRtosTaskHandle};
 
 use crate::println;
@@ -13,7 +13,7 @@ fn vApplicationMallocFailedHook() {
 
 #[unsafe(no_mangle)]
 fn vApplicationStackOverflowHook(_pxTask: FreeRtosTaskHandle, pcTaskName: FreeRtosCharPtr) {
-    println(&format!("Stack overflow: {:?}", pcTaskName));
+    // println(&format!("Stack overflow: {:?}", pcTaskName));
 }
 
 #[unsafe(no_mangle)]

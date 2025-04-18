@@ -2,8 +2,6 @@ use core::arch::asm;
 use riscv::interrupt::Interrupt;
 use riscv::interrupt::machine::Interrupt::{MachineExternal, MachineSoft, MachineTimer};
 
-use crate::println;
-
 #[riscv_rt::core_interrupt(Interrupt::SupervisorSoft)]
 fn supervisor_soft() -> ! {
     panic!("SupervisorSoft Interrupt");

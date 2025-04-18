@@ -2,5 +2,7 @@
   "files.associations": {
     "charconv": "c",
     "numbers": "cpp"
-  }
+  },
+    "rust-analyzer.cargo.target": "riscv32imac-unknown-none-elf",
+    "rust-analyzer.checkOnSave.allTargets": false
 }

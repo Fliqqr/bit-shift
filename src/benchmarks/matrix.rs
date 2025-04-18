@@ -1,5 +1,7 @@
 use core::ops::{AddAssign, Mul, MulAssign};
 
+use crate::utils::print::println;
+
 fn mult_sum_array<T, const N: usize>(a: [T; N], b: [T; N]) -> T
 where
     T: Default + Copy + Mul<Output = T> + AddAssign,
@@ -62,10 +64,14 @@ where
     }
 }
 
-#[test]
-fn dot_product() {
+// #[test]
+pub fn dot_product_test() {
+    println("TEST: Matrix");
+
     let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
     let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
 
     assert_eq!(m1.dot(&m2), Matrix::from([[58, 64], [139, 154]]));
+
+    println("TEST: Matrix - PASSED");
 }
