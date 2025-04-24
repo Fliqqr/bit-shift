@@ -7,13 +7,14 @@ unsafe extern "C" {
 
 pub fn println(string: &str) {
     unsafe {
-        // Entering critical here is very dangerous and will cause
-        // a failure if the system enters an interrupt during it
-
-        // freertos_rs_enter_critical();
         puts(string.as_ptr(), string.len());
         puts("\n".as_ptr(), 1);
-        // freertos_rs_exit_critical();
+    }
+}
+
+pub fn print(string: &str) {
+    unsafe {
+        puts(string.as_ptr(), string.len());
     }
 }
 

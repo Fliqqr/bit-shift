@@ -13,9 +13,7 @@ pub mod cfc {
     #[entry]
     pub fn test0() {
         println("Test 0");
-        for _ in 0..3 {
-            test1();
-        }
+        test1();
         test3();
     }
 

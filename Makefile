@@ -47,6 +47,7 @@ binary:
 
 dump:
 	riscv64-elf-objdump -SCd ./target/riscv32imac-unknown-none-elf/debug/shift-test > ./target/shift-test.asm
+	# riscv64-elf-objdump -SCd ./target/riscv32imac-unknown-none-elf/release/shift-test > ./target/shift-test_release.asm
 
 sim:
 	/home/fliqqr/intelFPGA/20.1/modelsim_ase/linuxaloem/vsim -${HOW} ${HARDISC_SIM}/work.tb_mh_wrapper +TIMEOUT=${SIM_TIMEOUT} +BIN=${BINARY} +LOGGING=${LOGGING} +SEE_PROB=${SEE_PROB} +SEE_GROUP=${SEE_GROUP} +LAT=${LAT} -sv_seed ${SV_SEED} +LFILE=./logs/sim_${TIME_STAMP}.log -do "do ${HARDISC_DIR}/scripts/basic_waves_mh.do; run 100ms"

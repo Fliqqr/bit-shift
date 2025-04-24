@@ -49,40 +49,40 @@ pub mod cfc {
         Ok(a1)
     }
 
-    pub fn fib_checkpoint(n: u8) -> Result<u32, ()> {
-        let mut a1 = 0;
-        let mut a2 = 0;
-        let mut b1 = 1;
-        let mut b2 = 1;
-        let mut tmp1 = 0;
-        let mut tmp2 = 0;
+    // pub fn fib_checkpoint(n: u8) -> Result<u32, ()> {
+    //     let mut a1 = 0;
+    //     let mut a2 = 0;
+    //     let mut b1 = 1;
+    //     let mut b2 = 1;
+    //     let mut tmp1 = 0;
+    //     let mut tmp2 = 0;
 
-        for _ in 0..n {
-            (a1, b1, tmp1) = checkpoint(|| {
-                tmp1 = a1;
-                a1 = b1;
-                b1 += tmp1;
+    //     for _ in 0..n {
+    //         (a1, b1, tmp1) = checkpoint(|| {
+    //             tmp1 = a1;
+    //             a1 = b1;
+    //             b1 += tmp1;
 
-                Ok((a1, b1, tmp1))
-            })
-            .map_err(|_| ())?;
+    //             Ok((a1, b1, tmp1))
+    //         })
+    //         .map_err(|_| ())?;
 
-            (a2, b2, tmp2) = checkpoint(|| {
-                tmp2 = a2;
-                a2 = b2;
-                b2 += tmp2;
+    //         (a2, b2, tmp2) = checkpoint(|| {
+    //             tmp2 = a2;
+    //             a2 = b2;
+    //             b2 += tmp2;
 
-                Ok((a2, b2, tmp2))
-            })
-            .map_err(|_| ())?;
-        }
+    //             Ok((a2, b2, tmp2))
+    //         })
+    //         .map_err(|_| ())?;
+    //     }
 
-        if a1 != a2 {
-            return Err(());
-        }
+    //     if a1 != a2 {
+    //         return Err(());
+    //     }
 
-        Ok(a1)
-    }
+    //     Ok(a1)
+    // }
 
     pub fn fib_safe_mut(n: u8) -> Result<u32, ()> {
         #[derive(PartialEq, Clone)]
@@ -112,9 +112,9 @@ pub mod cfc {
             return Ok(res);
         }
 
-        if let Ok(res) = fib_checkpoint(x) {
-            return Ok(res);
-        }
+        // if let Ok(res) = fib_checkpoint(x) {
+        //     return Ok(res);
+        // }
 
         if let Ok(res) = fib_safe_mut(x) {
             return Ok(res);

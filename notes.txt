@@ -22,3 +22,5 @@ rdtime? -> mcycle
 10000642:	d62a                	sw	a0,44(sp)
 
 https://coast-compiler.readthedocs.io/en/latest
+
+FreeRTOS exception handler -> check for existing exception before handling another one

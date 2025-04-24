@@ -9,7 +9,7 @@ fn main() {
     let mut b = freertos_cargo_build::Builder::new();
 
     // Path to FreeRTOS kernel or set ENV "FREERTOS_SRC" instead
-    b.freertos("../FreeRTOS-Kernel");
+    b.freertos("./FreeRTOS-Kernel");
 
     b.freertos_config("."); // Location of `FreeRTOSConfig.h`
 
@@ -19,18 +19,18 @@ fn main() {
     b.heap::<String>("heap_4.c".to_string());
 
     b.get_cc()
-        .file("../FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
+        .file("./FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
         // .file("./link_files/crt0.S")
         .file("./link_files/vectors.S")
         .file("./src/write.c");
     // .file("hooks.c");
 
     b.get_cc().
-        include("../FreeRTOS-Kernel/include")
+        include("./FreeRTOS-Kernel/include")
         .include(
-        "../FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions",
+        "./FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions",
         )
-        .include("../FreeRTOS-Kernel/portable/GCC/RISC-V");
+        .include("./FreeRTOS-Kernel/portable/GCC/RISC-V");
 
     b.get_cc().flag("-march=rv32imac_zicsr");
     b.get_cc().flag("-mabi=ilp32");

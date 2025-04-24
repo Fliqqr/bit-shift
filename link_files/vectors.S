@@ -18,13 +18,13 @@
 
 .global vector_table
 
-.extern freertos_risc_v_trap_handler
+.extern pre_exception_handler
 .extern freertos_risc_v_mtimer_interrupt_handler
 .section .text, "ax"
 .option norvc
 .align 4
 vector_table:
-	j freertos_risc_v_trap_handler //User software interrupt / Exception entry handler
+	j pre_exception_handler //User software interrupt / Exception entry handler
 	j _start_trap   //Supervisor software interrupt
 	j _start_trap   //Reserved for future use
 	j _start_trap   //Machine software interrupt

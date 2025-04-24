@@ -1,5 +1,6 @@
 use core::arch::asm;
 
+#[inline(always)]
 pub fn read_register(reg_num: u8) -> u32 {
     let reg_val: u32;
     unsafe {
@@ -46,7 +47,6 @@ pub fn read_register(reg_num: u8) -> u32 {
 pub fn corrupt_ra() {
     unsafe {
         asm!(
-            "li x0, 0",
             "li x1, 0xDEADBEEF", // Load the hardcoded corrupted value into x1 (RA)
             "ret",               // Return (will likely crash or misbehave)
             options(noreturn)    // Tell the compiler this function never returns

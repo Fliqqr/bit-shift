@@ -14,6 +14,7 @@ fn vApplicationMallocFailedHook() {
 #[unsafe(no_mangle)]
 fn vApplicationStackOverflowHook(_pxTask: FreeRtosTaskHandle, pcTaskName: FreeRtosCharPtr) {
     // println(&format!("Stack overflow: {:?}", pcTaskName));
+    println("Stack overflow");
 }
 
 #[unsafe(no_mangle)]
