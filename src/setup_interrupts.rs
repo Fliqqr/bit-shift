@@ -8,6 +8,9 @@ use crate::{
     utils::print::println,
 };
 
+#[unsafe(no_mangle)]
+static mut EXCEPTION: bool = false;
+
 unsafe extern "C" {
     static vector_table: u8;
 }
@@ -52,22 +55,40 @@ unsafe extern "C" {
     fn vPortHeapResetState();
 }
 
+#[unsafe(no_mangle)]
+fn exception_during_exception() -> ! {
+    panic!("Exception happened while handling another exception")
+}
+
+#[unsafe(no_mangle)]
+fn restart_program() -> ! {
+    unsafe {
+        vPortHeapResetState();
+        asm!("lui ra,0x10000", "jr 8(ra)", options(noreturn))
+    }
+}
+
 #[unsafe(export_name = "non_ecall_exception")]
 pub unsafe extern "Rust" fn non_ecall_exception() -> ! {
     unsafe {
+        if EXCEPTION {
+            asm!("call exception_during_exception")
+        }
+
+        EXCEPTION = true;
+
         // Crash before first checkpoint was set, restart or end program
         if unsafe { CHECKPOINT.ret_addr } == 0 {
-            println("Attempting restart...");
+            // println("Attempting restart...");
 
-            if CHECKPOINT.retries == 0 {
-                panic!("MAX RESTARTS REACHED - END")
-            }
+            // if CHECKPOINT.retries == 0 {
+            //     panic!("MAX RESTARTS REACHED - END")
+            // }
 
-            CHECKPOINT.retries -= 1;
+            // CHECKPOINT.retries -= 1;
 
-            vPortHeapResetState();
-
-            asm!("lui ra,0x10000", "jr 8(ra)", options(noreturn))
+            EXCEPTION = false;
+            asm!("call restart_program", options(noreturn))
         };
 
         // Restore SP before returning to checkpoint
@@ -76,6 +97,8 @@ pub unsafe extern "Rust" fn non_ecall_exception() -> ! {
             "addi  t0, t0, %lo(CHECKPOINT)",
             "lw x2,   8(t0)",
         );
+
+        EXCEPTION = false;
     }
     // a0 and a1 are set to mcause and mepc respectively
     unsafe { return_to_checkpoint("exception") }

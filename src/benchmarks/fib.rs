@@ -1,19 +1,15 @@
 use signature::cfcss_root;
 
-#[cfcss_root]
+// #[cfcss_root]
 pub mod cfc {
     use core::fmt::Write;
 
     use signature::entry;
 
     use crate::{
-        checkpoint,
-        safe_mutable::{self, SafeMut},
-        utils::{
-            print::{StackString, println},
-            reg::corrupt_ra,
-        },
-        version_dispatch::VersionDispatch,
+        checkpoint::{self, cfc::checkpoint},
+        utils::print::println,
+        vars::safe_mutable::SafeMut,
     };
 
     pub fn fib(n: u8) -> Result<u32, ()> {
@@ -108,7 +104,10 @@ pub mod cfc {
     }
 
     pub fn execute(x: u8) -> Result<u32, &'static str> {
-        if let Ok(res) = fib(x) {
+        if let Ok(res) = checkpoint(0, || match fib(x) {
+            Ok(res) => Ok(res),
+            Err(_) => Err(checkpoint::Error::Abort),
+        }) {
             return Ok(res);
         }
 
@@ -116,26 +115,23 @@ pub mod cfc {
         //     return Ok(res);
         // }
 
-        if let Ok(res) = fib_safe_mut(x) {
+        if let Ok(res) = checkpoint(0, || match fib_safe_mut(x) {
+            Ok(res) => Ok(res),
+            Err(_) => Err(checkpoint::Error::Abort),
+        }) {
             return Ok(res);
         }
 
         Err("Fib versions exhausted")
     }
 
-    #[entry]
+    // #[entry]
     pub fn test() {
         println("TEST: Fib");
         let mut sum = 0;
 
         for i in 0..10 {
             let f = execute(i).unwrap();
-
-            // let mut buf = StackString::<30>::new();
-            // write!(&mut buf, "fib. num. {}: {}", i, f);
-            // println(buf.as_str().unwrap());
-
-            // println(&format!("fib. num. {}: {}", i, f));
             sum += f;
         }
 

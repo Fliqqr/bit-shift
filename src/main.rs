@@ -9,6 +9,7 @@
 
 extern crate alloc;
 use alloc::{
+    boxed::Box,
     string::{String, ToString},
     *,
 };
@@ -23,17 +24,17 @@ use riscv_rt::entry;
 mod benchmarks;
 mod checkpoint;
 mod events;
-mod safe_mutable;
 mod setup_interrupts;
 mod utils;
+mod vars;
 mod version_dispatch;
 
-use checkpoint::{checkpoint, return_to_checkpoint};
-use safe_mutable::{Foo, SafeMut};
+use checkpoint::cfc::checkpoint;
 use utils::{
     print::{StackString, println},
     reg::corrupt_ra,
 };
+use vars::{copy_commit::CopyCommit, safe_mutable::SafeMut};
 use version_dispatch::VersionDispatch;
 
 #[panic_handler]
@@ -45,11 +46,12 @@ fn panic(info: &PanicInfo) -> ! {
     loop {}
 }
 
+// https://doc.rust-lang.org/cargo/reference/profiles.html
+
 #[global_allocator]
 static GLOBAL: FreeRtosAllocator = FreeRtosAllocator;
 
 static mut COUNT: u64 = 0;
-static TIMEOUT: u64 = 3;
 
 pub fn fib(n: u8) -> u32 {
     let mut a1 = 0;
@@ -64,48 +66,60 @@ pub fn fib(n: u8) -> u32 {
     a1
 }
 
+fn bar(mut a: CopyCommit<u32>) {
+    *a += 1;
+    a.commit();
+}
+
+fn foo() {
+    let mut a = 1;
+
+    bar(CopyCommit::new(&mut a));
+
+    println(&format!("a: {}", a));
+}
+
 #[entry]
 fn main() -> ! {
-    Task::new().name("test").start(|_| {
-        println("Yay");
+    foo();
+    // Task::new().name("test").start(|_| {
+    //     checkpoint(2, || {
+    //         println("Fib sequence");
 
-        if let Err(checkpoint::Error::MaxRetriesReached(r)) = checkpoint(1) {
-            // backtrack
-            println(&format!("Max retries reached: {}", r));
+    //         for i in 0..10 {
+    //             if let Err(checkpoint2::Error::MaxRetriesReached(r)) = checkpoint(2, || {
+    //                 println(&format!("Fib {}:", i));
 
-            return_to_checkpoint("backtrack");
-        };
+    //                 // if (i + 1) % 3 == 0 {
+    //                 //     corrupt_ra();
+    //                 // }
 
-        println("Hello");
+    //                 let f = fib(i);
 
-        corrupt_ra();
-    });
+    //                 println(&format!("Fib {} = {}", i, f));
 
-    // Task::new().name("timer").start(|_| {
-    //     println("timer");
+    //                 Ok(())
+    //             }) {
+    //                 println(&format!("Max retries reached: {}", r));
+    //                 // return Err(checkpoint2::Error::Abort);
+    //             }
+    //         }
+
+    //         Ok(())
+    //     });
     // });
 
-    // if checkpoint(|| {
-    //     Task::new().name("Watchdog").start(|_| {
-    //         loop {
-    //             unsafe {
-    //                 if COUNT >= TIMEOUT {
-    //                     panic!("Timeout!");
-    //                 }
+    checkpoint(1, || {
+        Task::new().name("Fib").start(|_| {
+            checkpoint(1, || {
+                benchmarks::fib::cfc::test();
+                Ok(())
+            })
+            .expect("Fib test failed to execute.");
+        });
 
-    //                 COUNT += 1;
-    //             }
-    //             freertos_rust::CurrentTask::delay(Duration::ms(1));
-    //         }
-    //     });
-    //     Ok(())
-    // })
-    // .is_ok()
-    // {
-    //     println("Watchdog started.");
-    // } else {
-    //     println("Watchdog failed to start.");
-    // }
+        Ok(())
+    });
 
     // if checkpoint(|| {
     //     Task::new().name("Fib").start(|_| {
