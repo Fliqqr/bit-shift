@@ -22,7 +22,7 @@ fn main() {
         .file("./FreeRTOS-Kernel/portable/GCC/RISC-V/portASM.S")
         // .file("./link_files/crt0.S")
         .file("./link_files/vectors.S")
-        .file("./src/write.c");
+        .file("./src/syscalls.c");
     // .file("hooks.c");
 
     b.get_cc().

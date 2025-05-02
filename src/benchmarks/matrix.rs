@@ -62,6 +62,23 @@ where
 
         out
     }
+
+    // An alternative dot product implementation
+    pub fn dot_alt<const N: usize>(&self, other: &Matrix<T, C, N>) -> Matrix<T, R, N> {
+        let mut out = Matrix::zero();
+
+        for r in 0..R {
+            for c in 0..N {
+                let mut sum = T::default();
+                for k in 0..C {
+                    sum += self.matrix[r][k] * other.matrix[k][c];
+                }
+                out.matrix[r][c] = sum;
+            }
+        }
+
+        out
+    }
 }
 
 // #[test]

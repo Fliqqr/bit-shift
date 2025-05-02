@@ -55,9 +55,9 @@ pub mod cfc {
         // Example known input and expected output pairs
         let crc_initial = 0x0000;
         let input = 0x1234;
-        let result = crcu16(input, crc_initial);
+        let result = crcu32(input, crc_initial);
 
-        assert_eq!(result, 0xCD96, "CRC did not match expected value");
+        assert_eq!(result, 13742, "CRC did not match expected value");
 
         println("TEST: CRC - PASSED");
     }
