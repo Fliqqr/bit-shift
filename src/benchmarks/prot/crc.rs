@@ -4,7 +4,7 @@ use signature::cfcss_root;
 pub mod cfc {
     use signature::entry;
 
-    use crate::utils::print::println;
+    use crate::println;
 
     /// CRC update using a u8
     pub fn crcu8(data: u8, mut crc: u16) -> u16 {
@@ -51,7 +51,7 @@ pub mod cfc {
 
     #[entry]
     pub fn test_crcu16() {
-        println("TEST: CRC");
+        println!("TEST: CRC");
         // Example known input and expected output pairs
         let crc_initial = 0x0000;
         let input = 0x1234;
@@ -59,6 +59,6 @@ pub mod cfc {
 
         assert_eq!(result, 13742, "CRC did not match expected value");
 
-        println("TEST: CRC - PASSED");
+        println!("TEST: CRC - PASSED");
     }
 }

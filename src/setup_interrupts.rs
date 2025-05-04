@@ -3,10 +3,7 @@ use core::{arch::asm, hint::unreachable_unchecked};
 use freertos_rust::{freertos_rs_enter_critical, freertos_rs_vPortFree};
 use riscv::register::mcause;
 
-use crate::{
-    checkpoint::{CHECKPOINT, return_to_checkpoint},
-    utils::print::println,
-};
+use crate::checkpoint::{CHECKPOINT, return_to_checkpoint};
 
 #[unsafe(no_mangle)]
 static mut EXCEPTION: bool = false;

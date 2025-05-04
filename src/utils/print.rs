@@ -5,17 +5,40 @@ unsafe extern "C" {
     fn puts(string: *const c_char, len: usize) -> i32;
 }
 
-pub fn println(string: &str) {
+#[inline(always)]
+pub fn _println(string: &str) {
     unsafe {
         puts(string.as_ptr(), string.len());
         puts("\n".as_ptr(), 1);
     }
 }
 
-pub fn print(string: &str) {
+#[inline(always)]
+pub fn _print(string: &str) {
     unsafe {
         puts(string.as_ptr(), string.len());
     }
+}
+
+#[macro_export]
+macro_rules! println {
+    ($last:expr) => {
+        #[cfg(feature = "dbg_prints")]
+        {
+            use $crate::utils::{print::_println};
+
+            _println($last);
+        }
+    };
+    ($first:expr, $($rest:expr),+) => {
+        #[cfg(feature = "dbg_prints")]
+        {
+            use $crate::utils::{print::_print};
+
+            _print($first);
+            $crate::println!($($rest),*);
+        }
+    };
 }
 
 #[derive(Debug)]

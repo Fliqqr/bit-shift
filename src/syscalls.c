@@ -37,5 +37,5 @@ uint64_t get_cycles()
 
 void _exit(int exit_status)
 {
-    *(volatile int *)EXIT_REG = 0;
+    *(volatile int *)EXIT_REG = exit_status;
 }

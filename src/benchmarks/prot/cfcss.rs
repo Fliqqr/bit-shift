@@ -8,17 +8,17 @@ pub mod cfc {
     use alloc::format;
     use signature::entry;
 
-    use crate::utils::print::println;
+    use crate::println;
 
     #[entry]
     pub fn test0() {
-        println("TEST: CFCSS");
+        println!("TEST: CFCSS");
 
         let res = test1(1) + test3(3);
 
         assert_eq!(res, 78125065);
 
-        println("TEST: CFCSS - PASSED");
+        println!("TEST: CFCSS - PASSED");
     }
 
     fn test1(x: u32) -> u32 {

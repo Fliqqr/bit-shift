@@ -2,9 +2,9 @@
 
 use alloc::format;
 use core::arch::asm;
-
-use crate::utils::print::{self, print, println};
 use signature::cfcss_root;
+
+use crate::println;
 
 pub static MAX_PROGRAM_RESTARTS: u32 = 1;
 pub static mut ERROR: Option<&'static str> = None;
@@ -25,6 +25,8 @@ pub enum Error {
     CheckpointFailed,
     // Immediatelly abort checkpoint if this is returned
     Abort,
+
+    Retry,
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -37,8 +39,7 @@ pub struct Checkpoint {
 /// Restart execution from the last checkpoint
 /// This function can be called from exception handler, therefore no CFCSS protection
 pub unsafe fn return_to_checkpoint(error: &'static str) -> ! {
-    print("Return to checkpoint: ");
-    println(error);
+    println!("Return to checkpoint: ", error);
     unsafe {
         ERROR = Some(error);
 
@@ -63,13 +64,10 @@ fn set_checkpoint() {
 
 // #[cfcss_root]
 pub mod cfc {
-    use core::arch::asm;
-
-    use crate::utils::print::println;
-
     use crate::checkpoint::{CHECKPOINT, ERROR, Error, MAX_RETRIES};
     use crate::vars::repeat_modification::MultiVar;
     use alloc::boxed::Box;
+    use core::arch::asm;
     use signature::entry;
 
     fn wrapper<F, T>(mut func: F) -> Result<T, Error>
@@ -170,21 +168,21 @@ pub mod cfc {
     {
         // Saving checkpoint on stack/heap allows for nesting of checkpoints
         let last_checkpoint1 = unsafe { CHECKPOINT.clone() };
-        // let mut retries1 = 0;
+        let mut retries1 = 0;
         // let mut retries2 = 0;
 
-        let mut retries = MultiVar::new(0);
+        // let mut retries = MultiVar::new(0);
 
         let result = loop {
             // if retries1 != retries2 {
             //     return Err(Error::CheckpointFailed);
             // }
 
-            if retries.check().is_err() {
-                return Err(Error::CheckpointFailed);
-            }
+            // if retries.check().is_err() {
+            //     return Err(Error::CheckpointFailed);
+            // }
 
-            if *retries == max_retries + 1 {
+            if retries1 == max_retries + 1 {
                 unsafe {
                     ERROR = None;
 
@@ -195,7 +193,7 @@ pub mod cfc {
 
                     CHECKPOINT = last_checkpoint1;
                 }
-                return Err(Error::MaxRetriesReached(*retries - 1));
+                return Err(Error::MaxRetriesReached(retries1 - 1));
             }
 
             // println("Attempt");
@@ -204,17 +202,17 @@ pub mod cfc {
                 Ok(res) => break res,
                 Err(Error::Abort) => return Err(Error::Abort),
                 Err(error) => {
-                    // retries1 += 1;
+                    retries1 += 1;
                     // retries2 += 1;
 
-                    if retries
-                        .edit(|v| {
-                            *v += 1;
-                        })
-                        .is_err()
-                    {
-                        return Err(Error::CheckpointFailed);
-                    };
+                    // if retries
+                    //     .edit(|v| {
+                    //         *v += 1;
+                    //     })
+                    //     .is_err()
+                    // {
+                    //     return Err(Error::CheckpointFailed);
+                    // };
                 }
             }
         };

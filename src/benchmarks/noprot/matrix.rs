@@ -1,6 +1,6 @@
 use core::ops::{AddAssign, Mul, MulAssign};
 
-use crate::utils::print::println;
+use crate::{checkpoint::cfc::checkpoint, println, utils::exit::exit};
 
 fn mult_sum_array<T, const N: usize>(a: [T; N], b: [T; N]) -> T
 where
@@ -62,33 +62,16 @@ where
 
         out
     }
-
-    // An alternative dot product implementation
-    pub fn dot_alt<const N: usize>(&self, other: &Matrix<T, C, N>) -> Matrix<T, R, N> {
-        let mut out = Matrix::zero();
-
-        for r in 0..R {
-            for c in 0..N {
-                let mut sum = T::default();
-                for k in 0..C {
-                    sum += self.matrix[r][k] * other.matrix[k][c];
-                }
-                out.matrix[r][c] = sum;
-            }
-        }
-
-        out
-    }
 }
 
-// #[test]
 pub fn dot_product_test() {
-    println("TEST: Matrix");
+    println!("TEST: Matrix");
 
     let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
     let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
+    let res = m1.dot(&m2);
 
-    assert_eq!(m1.dot(&m2), Matrix::from([[58, 64], [139, 154]]));
+    assert_eq!(res, Matrix::from([[58, 64], [139, 154]]));
 
-    println("TEST: Matrix - PASSED");
+    println!("TEST: Matrix - PASSED");
 }
