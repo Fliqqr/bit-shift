@@ -49,6 +49,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "de96540e0ebde571dc55c73d60ef407c653844e6f9a1e2fdbd40c07b9252d812"
 
 [[package]]
+name = "panic-halt"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a513e167849a384b7f9b746e517604398518590a9142f4846a32e3c2a4de7b11"
+
+[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -100,6 +106,7 @@ version = "0.2.0"
 name = "riscv-rt"
 version = "0.14.0"
 dependencies = [
+ "panic-halt 1.0.0",
  "riscv",
  "riscv-pac",
  "riscv-rt-macros",
@@ -139,7 +146,7 @@ dependencies = [
  "freertos-cargo-build",
  "freertos-rust",
  "macros",
- "panic-halt",
+ "panic-halt 0.2.0",
  "riscv",
  "riscv-rt",
  "rng",

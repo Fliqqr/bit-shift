@@ -9,6 +9,7 @@ pub struct MultiVar<T> {
 }
 
 impl<T: Clone + PartialEq> MultiVar<T> {
+    #[inline(always)]
     pub fn new(var: T) -> Self {
         let copy1 = var.clone();
         let copy2 = var.clone();
@@ -19,6 +20,7 @@ impl<T: Clone + PartialEq> MultiVar<T> {
 
     // This also acts as a synchronization point after which
     // all the variable copies should be set to the same value
+    #[inline(always)]
     pub fn check(&mut self) -> Result<(), Error> {
         if self.vars[0] == self.vars[1] || self.vars[0] == self.vars[2] {
             self.vars[1] = self.vars[0].clone();
@@ -32,6 +34,7 @@ impl<T: Clone + PartialEq> MultiVar<T> {
         Ok(())
     }
 
+    #[inline(always)]
     pub fn edit<F>(&mut self, func: F) -> Result<(), Error>
     where
         F: Fn(&mut T),

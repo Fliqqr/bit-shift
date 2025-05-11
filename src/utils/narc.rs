@@ -7,7 +7,7 @@ pub struct Narc<T> {
 
 struct Inner<T> {
     value: T,
-    ref_count: usize, // Non-atomic reference count
+    ref_count: usize,
 }
 
 impl<T> Narc<T> {

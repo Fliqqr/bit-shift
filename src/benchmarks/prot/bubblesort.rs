@@ -7,7 +7,10 @@ pub mod cfc {
     use signature::entry;
 
     use crate::{
-        checkpoint::cfc::checkpoint, majority::find_majority, println, utils::exit::exit,
+        checkpoint::cfc::checkpoint,
+        majority::find_majority,
+        println,
+        utils::exit::{exit, exit_with_message},
         vars::repeat_modification::MultiVar,
     };
 
@@ -52,37 +55,40 @@ pub mod cfc {
     pub fn test_sort() {
         println!("TEST: Bubblesort");
 
-        let mut results = Vec::new();
+        // let mut results = Vec::new();
 
-        if let Ok(res) = checkpoint(1, || {
+        let Ok(res) = checkpoint(2, || {
             let mut arr = [4, 2, 6, 5, 1, 3];
             sort(&mut arr);
             Ok(arr)
-        }) {
-            results.push(res)
-        }
-
-        if let Ok(res) = checkpoint(1, || {
-            let mut arr = [4, 2, 6, 5, 1, 3];
-            sort2(&mut arr);
-            Ok(arr)
-        }) {
-            results.push(res)
-        }
-
-        if let Ok(res) = checkpoint(1, || {
-            let mut arr = [4, 2, 6, 5, 1, 3];
-            sort(&mut arr);
-            Ok(arr)
-        }) {
-            results.push(res)
-        }
-
-        let Ok(maj) = find_majority(&results) else {
-            panic!("No majority element");
+        }) else {
+            exit_with_message("failed")
         };
+        // {
+        //     results.push(res)
+        // }
 
-        assert_eq!(maj, [1, 2, 3, 4, 5, 6]);
+        // if let Ok(res) = checkpoint(1, || {
+        //     let mut arr = [4, 2, 6, 5, 1, 3];
+        //     sort2(&mut arr);
+        //     Ok(arr)
+        // }) {
+        //     results.push(res)
+        // }
+
+        // if let Ok(res) = checkpoint(1, || {
+        //     let mut arr = [4, 2, 6, 5, 1, 3];
+        //     sort(&mut arr);
+        //     Ok(arr)
+        // }) {
+        //     results.push(res)
+        // }
+
+        // let Ok(maj) = find_majority(&results) else {
+        //     panic!("No majority element");
+        // };
+
+        assert_eq!(res, [1, 2, 3, 4, 5, 6]);
 
         println!("TEST: Bubblesort - PASSED");
         // exit(0);

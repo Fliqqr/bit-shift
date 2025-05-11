@@ -1,6 +1,10 @@
 use core::ops::{AddAssign, Mul, MulAssign};
 
-use crate::{checkpoint::cfc::checkpoint, println, utils::exit::exit};
+use crate::{
+    checkpoint::cfc::checkpoint,
+    println,
+    utils::exit::{exit, exit_with_message},
+};
 
 fn mult_sum_array<T, const N: usize>(a: [T; N], b: [T; N]) -> T
 where
@@ -106,8 +110,7 @@ pub fn dot_product_test() {
         return;
     }
 
-    exit(1);
-    panic!("Matrix test failed");
+    exit_with_message("Matrix test failed");
 
     // let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
     // let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);

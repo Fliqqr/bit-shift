@@ -4,15 +4,37 @@ use signature::cfcss_root;
 pub mod cfc {
     use core::fmt::Write;
 
+    use alloc::format;
+    use rng::random;
     use signature::entry;
 
     use crate::{
+        bench_assert_eq,
         checkpoint::{self, cfc::checkpoint},
+        majority::find_majority,
         println,
+        utils::{
+            exit::{exit, exit_with_message},
+            reg::corrupt_ra,
+        },
         vars::{repeat_modification::MultiVar, safe_mutable::SafeMut},
     };
 
-    pub fn fib(n: u8) -> Result<u32, ()> {
+    pub fn fib(n: u32) -> Result<u32, ()> {
+        let mut a = 0;
+        let mut b = 1;
+        let mut tmp = 0;
+
+        for _ in 0..n {
+            tmp = a;
+            a = b;
+            b += tmp;
+        }
+
+        Ok(a)
+    }
+
+    pub fn fib_dupl(n: u32) -> Result<u32, ()> {
         let mut a1 = 0;
         let mut a2 = 0;
         let mut b1 = 1;
@@ -20,9 +42,17 @@ pub mod cfc {
         let mut tmp1 = 0;
         let mut tmp2 = 0;
 
+        // if random() % 3 == 0 {
+        //     corrupt_ra();
+        // }
+
         for _ in 0..n {
             tmp1 = a1;
             tmp2 = a1;
+
+            // if random() % 11 == 0 {
+            //     return Err(());
+            // }
 
             if tmp1 != tmp2 {
                 return Err(());
@@ -45,7 +75,7 @@ pub mod cfc {
         Ok(a1)
     }
 
-    pub fn fib_multivar(n: u8) -> Result<u32, ()> {
+    pub fn fib_multivar(n: u32) -> Result<u32, ()> {
         let mut a = MultiVar::new(0);
         let mut b = MultiVar::new(1);
         let mut tmp = MultiVar::new(0);
@@ -66,65 +96,61 @@ pub mod cfc {
         Ok(*a)
     }
 
-    pub fn fib_safe_mut(n: u8) -> Result<u32, ()> {
-        #[derive(PartialEq, Clone)]
-        struct Data {
-            a: u32,
-            b: u32,
-            tmp: u32,
-        }
+    pub fn execute(x: u32) -> Result<u32, &'static str> {
+        let mut results = [0; 3];
 
-        impl SafeMut for Data {}
+        checkpoint(2, || {
+            if let Ok(res) = fib(x) {
+                results[0] = res;
+            } else {
+                return Err(checkpoint::Error::Retry);
+            }
+            Ok(())
+        });
 
-        let mut data = Data { a: 0, b: 1, tmp: 0 };
+        checkpoint(2, || {
+            if let Ok(res) = fib_dupl(x) {
+                results[1] = res;
+            } else {
+                return Err(checkpoint::Error::Retry);
+            }
+            Ok(())
+        });
 
-        for _ in 0..n {
-            data.safe_mut(|data| {
-                data.tmp = data.a;
-                data.a = data.b;
-                data.b += data.tmp;
-            })
-            .map_err(|_| ())?;
-        }
-        Ok(data.a)
-    }
+        checkpoint(2, || {
+            if let Ok(res) = fib_multivar(x) {
+                results[2] = res;
+            } else {
+                return Err(checkpoint::Error::Retry);
+            }
+            Ok(())
+        });
 
-    pub fn execute(x: u8) -> Result<u32, &'static str> {
-        if let Ok(res) = checkpoint(1, || match fib(x) {
-            Ok(res) => Ok(res),
-            Err(_) => Err(checkpoint::Error::Abort),
-        }) {
-            return Ok(res);
-        }
-
-        if let Ok(res) = checkpoint(0, || match fib_safe_mut(x) {
-            Ok(res) => Ok(res),
-            Err(_) => Err(checkpoint::Error::Abort),
-        }) {
-            return Ok(res);
-        }
-
-        if let Ok(res) = checkpoint(0, || match fib_multivar(x) {
-            Ok(res) => Ok(res),
-            Err(_) => Err(checkpoint::Error::Abort),
-        }) {
-            return Ok(res);
-        }
-
-        Err("Fib versions exhausted")
+        find_majority(&results)
     }
 
     // #[entry]
     pub fn test() {
-        println!("TEST: Fib");
-        let mut sum = 0;
+        println!("TEST: Fib (prot)");
 
-        for i in 0..10 {
-            let f = execute(i).unwrap();
-            sum += f;
+        let mut sum = MultiVar::new(0);
+        let mut ind = MultiVar::new(0);
+
+        while *ind < 15 {
+            // println!(&format!("i: {}", *ind));
+
+            let Ok(res) = checkpoint(2, || match fib_dupl(*ind) {
+                Ok(f) => Ok(f),
+                Err(_) => Err(checkpoint::Error::Retry),
+            }) else {
+                exit_with_message("message");
+            };
+
+            sum.edit(|s| *s += res);
+            ind.edit(|i| *i += 1);
         }
 
-        assert_eq!(sum, 88);
+        bench_assert_eq!(*sum, 986);
 
         println!("TEST: Fib - PASSED");
     }

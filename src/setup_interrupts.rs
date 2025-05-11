@@ -3,7 +3,10 @@ use core::{arch::asm, hint::unreachable_unchecked};
 use freertos_rust::{freertos_rs_enter_critical, freertos_rs_vPortFree};
 use riscv::register::mcause;
 
-use crate::checkpoint::{CHECKPOINT, return_to_checkpoint};
+use crate::{
+    checkpoint::{CHECKPOINT, return_to_checkpoint},
+    utils::exit::{exit, exit_with_message},
+};
 
 #[unsafe(no_mangle)]
 static mut EXCEPTION: bool = false;
@@ -54,7 +57,7 @@ unsafe extern "C" {
 
 #[unsafe(no_mangle)]
 fn exception_during_exception() -> ! {
-    panic!("Exception happened while handling another exception")
+    exit_with_message("Exception happened while handling another exception")
 }
 
 #[unsafe(no_mangle)]
@@ -68,23 +71,13 @@ fn restart_program() -> ! {
 #[unsafe(export_name = "non_ecall_exception")]
 pub unsafe extern "Rust" fn non_ecall_exception() -> ! {
     unsafe {
-        if EXCEPTION {
-            asm!("call exception_during_exception")
+        #[cfg(feature = "no_prot")]
+        {
+            exit(1);
         }
-
-        EXCEPTION = true;
 
         // Crash before first checkpoint was set, restart or end program
         if unsafe { CHECKPOINT.ret_addr } == 0 {
-            // println("Attempting restart...");
-
-            // if CHECKPOINT.retries == 0 {
-            //     panic!("MAX RESTARTS REACHED - END")
-            // }
-
-            // CHECKPOINT.retries -= 1;
-
-            EXCEPTION = false;
             asm!("call restart_program", options(noreturn))
         };
 
@@ -94,8 +87,6 @@ pub unsafe extern "Rust" fn non_ecall_exception() -> ! {
             "addi  t0, t0, %lo(CHECKPOINT)",
             "lw x2,   8(t0)",
         );
-
-        EXCEPTION = false;
     }
     // a0 and a1 are set to mcause and mepc respectively
     unsafe { return_to_checkpoint("exception") }

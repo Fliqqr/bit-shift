@@ -2,6 +2,7 @@
 
 use alloc::format;
 use core::arch::asm;
+use freertos_rust::freertos_rs_enter_critical;
 use signature::cfcss_root;
 
 use crate::println;
@@ -41,6 +42,8 @@ pub struct Checkpoint {
 pub unsafe fn return_to_checkpoint(error: &'static str) -> ! {
     println!("Return to checkpoint: ", error);
     unsafe {
+        freertos_rs_enter_critical();
+
         ERROR = Some(error);
 
         asm!(
@@ -65,14 +68,18 @@ fn set_checkpoint() {
 // #[cfcss_root]
 pub mod cfc {
     use crate::checkpoint::{CHECKPOINT, ERROR, Error, MAX_RETRIES};
+    use crate::println;
     use crate::vars::repeat_modification::MultiVar;
     use alloc::boxed::Box;
+    use alloc::format;
     use core::arch::asm;
+    use freertos_rust::{freertos_rs_enter_critical, freertos_rs_exit_critical};
     use signature::entry;
 
+    #[inline(always)]
     fn wrapper<F, T>(mut func: F) -> Result<T, Error>
     where
-        F: FnMut() -> T,
+        F: FnMut() -> Result<T, Error>,
     {
         unsafe {
             ERROR = None;
@@ -153,77 +160,64 @@ pub mod cfc {
         if let Some(msg) = unsafe { ERROR } {
             Err(Error::Message(msg))
         } else {
-            // Result could be corrupted
-            // We could compute result here multiple times and use voter for comparison
-            let res = func();
-            Ok(res)
+            // We are in a critical block after checkpoint set
+            unsafe {
+                freertos_rs_exit_critical();
+            }
+
+            func()
         }
     }
 
     /// Execute a function safely, restarting if necessary
     // #[entry]
+    #[inline(always)]
     pub fn checkpoint<F, T>(max_retries: u32, mut func: F) -> Result<T, Error>
     where
         F: FnMut() -> Result<T, Error>,
     {
         // Saving checkpoint on stack/heap allows for nesting of checkpoints
-        let last_checkpoint1 = unsafe { CHECKPOINT.clone() };
-        let mut retries1 = 0;
-        // let mut retries2 = 0;
+        let last_checkpoint = unsafe {
+            freertos_rs_enter_critical();
 
-        // let mut retries = MultiVar::new(0);
+            CHECKPOINT.clone()
+        };
+        let mut retries = 0;
 
         let result = loop {
-            // if retries1 != retries2 {
-            //     return Err(Error::CheckpointFailed);
-            // }
+            // println!(&format!("ret: {}", retries));
 
-            // if retries.check().is_err() {
-            //     return Err(Error::CheckpointFailed);
-            // }
-
-            if retries1 == max_retries + 1 {
+            if retries == max_retries + 1 {
                 unsafe {
                     ERROR = None;
+                    CHECKPOINT = last_checkpoint;
 
-                    // TODO: Use some checksum instead of PartialEq
-                    // if *last_checkpoint1 != *last_checkpoint2 {
-                    //     return Err(Error::CheckpointFailed);
-                    // }
-
-                    CHECKPOINT = last_checkpoint1;
+                    freertos_rs_exit_critical();
                 }
-                return Err(Error::MaxRetriesReached(retries1 - 1));
+                return Err(Error::MaxRetriesReached(retries - 1));
             }
-
-            // println("Attempt");
 
             match wrapper(&mut func) {
-                Ok(res) => break res,
-                Err(Error::Abort) => return Err(Error::Abort),
-                Err(error) => {
-                    retries1 += 1;
-                    // retries2 += 1;
+                // If Ok is returned we are not in critical region anymore
+                Ok(res) => break Ok(res),
 
-                    // if retries
-                    //     .edit(|v| {
-                    //         *v += 1;
-                    //     })
-                    //     .is_err()
-                    // {
-                    //     return Err(Error::CheckpointFailed);
-                    // };
+                Err(Error::Abort) => {
+                    unsafe { freertos_rs_exit_critical() }
+
+                    return Err(Error::Abort);
                 }
-            }
+
+                _ => retries += 1,
+            };
         };
 
         unsafe {
+            freertos_rs_enter_critical();
+
             ERROR = None;
-            // TODO: Use some checksum instead of PartialEq
-            // if *last_checkpoint1 != *last_checkpoint2 {
-            //     return Err(Error::CheckpointFailed);
-            // }
-            CHECKPOINT = last_checkpoint1;
+            CHECKPOINT = last_checkpoint;
+
+            freertos_rs_exit_critical();
         }
 
         result

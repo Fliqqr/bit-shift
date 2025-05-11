@@ -48,8 +48,9 @@ pub fn corrupt_ra() {
     unsafe {
         asm!(
             "li x1, 0xDEADBEEF", // Load the hardcoded corrupted value into x1 (RA)
-            "ret",               // Return (will likely crash or misbehave)
-            options(noreturn)    // Tell the compiler this function never returns
+            "li x2, 0xDEADBEEF", // Load the hardcoded corrupted value into x2 (SP)
+            "ret",               // Return will trigger exception
+            options(noreturn)
         );
     }
 }
