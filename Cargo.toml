@@ -25,7 +25,7 @@ freertos-cargo-build = "*"
 # == Configurable Settings ==
 
 [features]
-default = ["dbg_prints", "matrix"]
+default = ["dbg_prints", "matrix", "no_prot"]
 # == General Settings ==
 no_prot = []    # Enabling this feature disables protection
 dbg_prints = [] # Allows for debug printing if included in features
