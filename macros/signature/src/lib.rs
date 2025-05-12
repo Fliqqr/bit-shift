@@ -53,7 +53,6 @@ fn generate_graph(
     for token in func_body {
         match token {
             proc_macro2::TokenTree::Ident(ident) => {
-                // Possibly found a function call
                 if let Some(node) = func_graph.get_mut(&func_name.to_string()) {
                     node.destinations.push(ident.to_string());
                 } else {

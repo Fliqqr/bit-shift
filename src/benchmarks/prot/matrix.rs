@@ -1,9 +1,11 @@
 use core::ops::{AddAssign, Mul, MulAssign};
 
 use crate::{
-    checkpoint::cfc::checkpoint,
+    bench_assert_eq,
+    checkpoint::{Error, cfc::checkpoint},
     println,
     utils::exit::{exit, exit_with_message},
+    vars::repeat_modification::{self, MultiVar},
 };
 
 fn mult_sum_array<T, const N: usize>(a: [T; N], b: [T; N]) -> T
@@ -25,7 +27,7 @@ pub struct Matrix<T, const R: usize, const C: usize> {
 
 impl<T, const R: usize, const C: usize> Matrix<T, R, C>
 where
-    T: Default + Copy + Mul<Output = T> + AddAssign,
+    T: Default + Copy + Mul<Output = T> + AddAssign + Clone + PartialEq,
 {
     pub fn zero() -> Self {
         Matrix {
@@ -53,7 +55,7 @@ where
         flipped
     }
 
-    pub fn dot<const N: usize>(&self, other: &Matrix<T, C, N>) -> Matrix<T, R, N> {
+    pub fn dot<const N: usize>(&self, other: &Matrix<T, C, N>) -> Result<Matrix<T, R, N>, ()> {
         let mut out = Matrix::zero();
         let other = other.flip();
 
@@ -64,58 +66,87 @@ where
             }
         }
 
-        out
+        Ok(out)
     }
 
     // An alternative dot product implementation
-    pub fn dot_alt<const N: usize>(&self, other: &Matrix<T, C, N>) -> Matrix<T, R, N> {
+    pub fn dot_alt<const N: usize>(
+        &self,
+        other: &Matrix<T, C, N>,
+    ) -> Result<Matrix<T, R, N>, repeat_modification::Error> {
         let mut out = Matrix::zero();
 
-        for r in 0..R {
-            for c in 0..N {
-                let mut sum = T::default();
-                for k in 0..C {
-                    sum += self.matrix[r][k] * other.matrix[k][c];
+        let mut r = MultiVar::new(0);
+
+        while *r < R {
+            let mut c = MultiVar::new(0);
+
+            while *c < N {
+                let mut sum = MultiVar::new(T::default());
+                let mut k = MultiVar::new(0);
+
+                while *k < C {
+                    sum.edit(|sum| *sum += self.matrix[*r][*k] * other.matrix[*k][*c])?;
+                    k.edit(|k| *k += 1)?;
                 }
-                out.matrix[r][c] = sum;
+                out.matrix[*r][*c] = *sum;
+
+                c.edit(|c| *c += 1)?;
             }
+
+            r.edit(|r| *r += 1)?;
         }
 
-        out
+        Ok(out)
     }
 }
 
 pub fn dot_product_test() {
     println!("TEST: Matrix");
 
-    if let Ok(res) = checkpoint(0, || {
-        let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
-        let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
-        Ok(m1.dot(&m2))
-    }) {
-        assert_eq!(res, Matrix::from([[58, 64], [139, 154]]));
-        println!("TEST: Matrix - PASSED");
-        exit(0);
-        return;
-    }
+    // if let Ok(res) = checkpoint(0, || {
+    //     let m1 = Matrix::from([[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]);
+    //     let m2 = Matrix::from([[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]]);
 
-    if let Ok(res) = checkpoint(1, || {
-        let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
-        let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
-        Ok(m1.dot_alt(&m2))
+    //     match m1.dot(&m2) {
+    //         Ok(res) => Ok(res),
+    //         Err(_) => Err(Error::Retry),
+    //     }
+    // }) {
+    //     bench_assert_eq!(
+    //         res,
+    //         Matrix::from([
+    //             [110, 116, 122, 128],
+    //             [263, 278, 293, 308],
+    //             [416, 440, 464, 488],
+    //             [569, 602, 635, 668],
+    //         ])
+    //     );
+    //     println!("TEST: Matrix - PASSED");
+    //     return;
+    // }
+
+    if let Ok(res) = checkpoint(2, || {
+        let m1 = Matrix::from([[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]);
+        let m2 = Matrix::from([[13, 14, 15, 16], [17, 18, 19, 20], [21, 22, 23, 24]]);
+
+        match m1.dot(&m2) {
+            Ok(res) => Ok(res),
+            Err(_) => Err(Error::Retry),
+        }
     }) {
-        assert_eq!(res, Matrix::from([[58, 64], [139, 154]]));
+        bench_assert_eq!(
+            res,
+            Matrix::from([
+                [110, 116, 122, 128],
+                [263, 278, 293, 308],
+                [416, 440, 464, 488],
+                [569, 602, 635, 668],
+            ])
+        );
         println!("TEST: Matrix - PASSED");
-        exit(0);
         return;
     }
 
     exit_with_message("Matrix test failed");
-
-    // let m1 = Matrix::from([[1, 2, 3], [4, 5, 6]]);
-    // let m2 = Matrix::from([[7, 8], [9, 10], [11, 12]]);
-
-    // assert_eq!(m1.dot(&m2), Matrix::from([[58, 64], [139, 154]]));
-
-    // println("TEST: Matrix - PASSED");
 }

@@ -10,34 +10,35 @@ edition = "2024"
 rng = { path = "./rng" }
 signature = { path = "./macros/signature" }
 freertos-rust = { "git" = "https://github.com/lobaro/FreeRTOS-rust.git" }
-
 # riscv = { version = "0.13.0", features = [] }
 # riscv-rt = { version = "0.14.0", features = [] }
-
 riscv = { path = "./libs/riscv/riscv", features = [
     "critical-section-single-hart",
 ] }
 riscv-rt = { path = "./libs/riscv/riscv-rt", features = ["bss-nonzero"] }
-
 macros = { path = "./macros" }
 panic-halt = "0.2.0"
 
 [build-dependencies]
 freertos-cargo-build = "*"
 
+# == Configurable Settings ==
+
 [features]
-default = ["dbg_prints", "fib", "no_prot"]
+default = ["dbg_prints", "matrix"]
 # == General Settings ==
-no_prot = []    # enabling this feature disables protection
-dbg_prints = [] # allows for debug printing
+no_prot = []    # Enabling this feature disables protection
+dbg_prints = [] # Allows for debug printing if included in features
 
 # == Benchmarks ==
+# Compile the desired benchmarks by including them in "features"
 fib = []
 matrix = []
 cfcss = []
 bubblesort = []
 crc = []
 
+# == Compiler Optimizations ==
 [profile.dev]
-opt-level = 0
-overflow-checks = false
+opt-level = 0           # Optimization level 0 (no opt.) to 3 (all optimizations)
+overflow-checks = false # Include/exclude integer overflow checks
