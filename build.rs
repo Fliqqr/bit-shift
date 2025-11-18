@@ -6,6 +6,10 @@ use std::path::PathBuf;
 fn main() {
     let mut b = freertos_cargo_build::Builder::new();
 
+    unsafe {
+        std::env::set_var("CC_riscv32imac_unknown_none_elf", "/opt/riscv/bin/riscv32-unknown-elf-gcc");
+    }
+
     // Path to FreeRTOS kernel or set ENV "FREERTOS_SRC" instead
     b.freertos("./FreeRTOS-Kernel");
 

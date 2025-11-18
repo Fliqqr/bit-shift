@@ -15,7 +15,7 @@
 #
 
 MODELSIM            := /home/fliqqr/intelFPGA/20.1/modelsim_ase/linuxaloem/vsim
-HARDISC_DIR         := /home/fliqqr/Documents/the-hardisc
+HARDISC_DIR         := /run/media/fliqqr/HD/the-hardisc
 HARDISC_SIM         := $(HARDISC_DIR)/sim
 RANDOM              := $(shell bash -c 'echo $$RANDOM')
 SV_SEED             := ${RANDOM}
@@ -23,12 +23,14 @@ SEE_PROB            := 0
 SEE_GROUP           := 0
 LAT                 := 0
 LOGGING             := 0
-HOW                 := c
+HOW                 := gui
 SIM_TIMEOUT         := 900000000
 TIME_STAMP          :=`date +%H%M%S`
 TEST_DIR            := ${HARDISC_DIR}/example/hello_world
 BINARY              := ./target/shift-test.bin
 BINARY_RELEASE      := ./target/shift-test-release.bin
+OBJCOPY             := /opt/riscv/bin/riscv32-unknown-elf-objcopy
+OBJDUMP             := /opt/riscv/bin/riscv32-unknown-elf-objdump
 
 all: build binary dump
 
@@ -40,12 +42,12 @@ emit-ir:
 	cargo rustc -- --emit=llvm-ir
 
 binary:
-	riscv64-elf-objcopy -O binary ./target/riscv32imac-unknown-none-elf/debug/shift-test ./target/shift-test.bin
-	riscv64-elf-objcopy -O binary ./target/riscv32imac-unknown-none-elf/release/shift-test ./target/shift-test-release.bin
+	${OBJCOPY} -O binary ./target/riscv32imac-unknown-none-elf/debug/shift-test ./target/shift-test.bin
+	${OBJCOPY} -O binary ./target/riscv32imac-unknown-none-elf/release/shift-test ./target/shift-test-release.bin
 
 dump:
-	riscv64-elf-objdump -SCd ./target/riscv32imac-unknown-none-elf/debug/shift-test > ./target/shift-test.asm
-	riscv64-elf-objdump -SCd ./target/riscv32imac-unknown-none-elf/release/shift-test > ./target/shift-test-release.asm
+	${OBJDUMP} -SCd ./target/riscv32imac-unknown-none-elf/debug/shift-test > ./target/shift-test.asm
+	${OBJDUMP} -SCd ./target/riscv32imac-unknown-none-elf/release/shift-test > ./target/shift-test-release.asm
 
 sim:
 	${MODELSIM} -${HOW} ${HARDISC_SIM}/work.tb_mh_wrapper +TIMEOUT=${SIM_TIMEOUT} +BIN=${BINARY} +LOGGING=${LOGGING} +SEE_PROB=${SEE_PROB} +SEE_GROUP=${SEE_GROUP} +LAT=${LAT} -sv_seed ${SV_SEED} +LFILE=./logs/sim_${TIME_STAMP}.log -do "do ${HARDISC_DIR}/scripts/basic_waves_mh.do; run 100ms"

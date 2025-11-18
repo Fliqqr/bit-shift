@@ -3,7 +3,6 @@
 #![allow(unused)]
 #![feature(box_as_ptr)]
 #![feature(str_from_raw_parts)]
-#![feature(let_chains)]
 
 extern crate alloc;
 use alloc::{
