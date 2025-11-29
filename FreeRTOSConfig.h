@@ -43,6 +43,8 @@
 #define configMTIME_BASE_ADDRESS (0x80001000UL)
 #define configMTIMECMP_BASE_ADDRESS (0x80001008UL)
 
+// #define configAPPLICATION_ALLOCATED_HEAP 1
+
 #define configUSE_PREEMPTION 1
 #define configUSE_IDLE_HOOK 0
 #define configUSE_TICK_HOOK 1

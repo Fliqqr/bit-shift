@@ -140,6 +140,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "shift"
+version = "0.0.0"
+dependencies = [
+ "freertos-cargo-build",
+ "freertos-rust",
+ "panic-halt 0.2.0",
+ "riscv",
+ "riscv-rt",
+]
+
+[[package]]
 name = "shift-test"
 version = "0.1.0"
 dependencies = [

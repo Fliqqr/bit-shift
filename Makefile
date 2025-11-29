@@ -19,8 +19,8 @@ HARDISC_DIR         := /run/media/fliqqr/HD/the-hardisc
 HARDISC_SIM         := $(HARDISC_DIR)/sim
 RANDOM              := $(shell bash -c 'echo $$RANDOM')
 SV_SEED             := ${RANDOM}
-SEE_PROB            := 0
-SEE_GROUP           := 0
+SEE_PROB            := 1
+SEE_GROUP           := 16
 LAT                 := 0
 LOGGING             := 0
 HOW                 := gui
@@ -36,7 +36,7 @@ all: build binary dump
 
 build:
 	cargo build
-	cargo build --release
+# 	cargo build --release
 
 emit-ir:
 	cargo rustc -- --emit=llvm-ir

@@ -6,3 +6,4 @@ pub mod narc;
 pub mod print;
 pub mod reg;
 pub mod time;
+pub mod checksum;

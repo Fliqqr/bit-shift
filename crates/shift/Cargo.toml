@@ -1,0 +1,16 @@
+[package]
+name = "shift"
+edition = "2024"
+
+[dependencies]
+freertos-rust = { "git" = "https://github.com/lobaro/FreeRTOS-rust.git" }
+# riscv = { version = "0.13.0", features = [] }
+# riscv-rt = { version = "0.14.0", features = [] }
+riscv = { path = "../../libs/riscv/riscv", features = [
+    "critical-section-single-hart",
+] }
+riscv-rt = { path = "../../libs/riscv/riscv-rt", features = ["bss-nonzero"] }
+panic-halt = "0.2.0"
+
+[build-dependencies]
+freertos-cargo-build = "*"
